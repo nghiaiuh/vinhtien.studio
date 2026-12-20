@@ -1,0 +1,450 @@
+{
+  "browser": "141.0.7390.37",
+  "targets": [
+    "http://localhost:3019/",
+    "http://localhost:3020/"
+  ],
+  "methodology": "Fresh context per run; targets alternate per repetition; RAF intervals are not GPU time; transferSize includes response overhead; texImage2D call duration is CPU submission time; texture bytes exclude mipmaps and driver allocations.",
+  "runs": [
+    {
+      "target": "http://localhost:3019/",
+      "profile": "desktop",
+      "run": 1,
+      "initial": {
+        "imageRequests": 33,
+        "textureRequests": 9,
+        "imageBytes": 10982808,
+        "scriptBytes": 179739,
+        "uploads": [
+          34.80000001192093,
+          25,
+          20.599999964237213,
+          23.80000001192093,
+          24,
+          20,
+          30.69999998807907,
+          19.099999964237213,
+          29.599999964237213,
+          29.5,
+          19.399999976158142,
+          15.299999952316284,
+          18.600000023841858,
+          17.400000035762787,
+          15.800000011920929,
+          26.69999998807907,
+          13.800000011920929,
+          16.19999998807907
+        ],
+        "textureBytes": {
+          "current": 46039040,
+          "peak": 46039040
+        },
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "scrollP95": 6.200000000000728,
+      "openMs": 576,
+      "dragP95": 6.199999999998909,
+      "errors": []
+    },
+    {
+      "target": "http://localhost:3020/",
+      "profile": "desktop",
+      "run": 1,
+      "initial": {
+        "imageRequests": 33,
+        "textureRequests": 9,
+        "imageBytes": 10982808,
+        "scriptBytes": 170705,
+        "uploads": [
+          34.30000001192093,
+          25.399999976158142,
+          19.400000035762787,
+          23.600000023841858,
+          23.80000001192093,
+          19.099999964237213,
+          30.099999964237213,
+          18.5,
+          29.900000035762787,
+          30.5,
+          19.100000023841858,
+          15.199999988079071,
+          19.30000001192093,
+          16.69999998807907,
+          15.5,
+          25.400000035762787,
+          13.700000047683716,
+          16.69999998807907
+        ],
+        "textureBytes": {
+          "current": 46039040,
+          "peak": 46039040
+        },
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "scrollP95": 6.200000000000728,
+      "openMs": 976,
+      "dragP95": 6.100000000000364,
+      "errors": []
+    },
+    {
+      "target": "http://localhost:3019/",
+      "profile": "desktop",
+      "run": 2,
+      "initial": {
+        "imageRequests": 33,
+        "textureRequests": 9,
+        "imageBytes": 10982808,
+        "scriptBytes": 179739,
+        "uploads": [
+          34.60000002384186,
+          26.100000023841858,
+          19.80000001192093,
+          24.80000001192093,
+          22.900000035762787,
+          19.899999976158142,
+          29.5,
+          18.900000035762787,
+          29.30000001192093,
+          29.799999952316284,
+          19.700000047683716,
+          18.19999998807907,
+          20.19999998807907,
+          17.099999964237213,
+          15.899999976158142,
+          25.19999998807907,
+          14,
+          16.69999998807907
+        ],
+        "textureBytes": {
+          "current": 46039040,
+          "peak": 46039040
+        },
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "scrollP95": 6.199999999998909,
+      "openMs": 499,
+      "dragP95": 6.199999999998909,
+      "errors": []
+    },
+    {
+      "target": "http://localhost:3020/",
+      "profile": "desktop",
+      "run": 2,
+      "initial": {
+        "imageRequests": 33,
+        "textureRequests": 9,
+        "imageBytes": 10982808,
+        "scriptBytes": 170705,
+        "uploads": [
+          53.40000003576279,
+          29.5,
+          22.100000023841858,
+          27.5,
+          23.100000023841858,
+          14.699999988079071,
+          20,
+          12.100000023841858,
+          22.30000001192093,
+          55.5,
+          36.69999998807907,
+          21.599999964237213,
+          24.400000035762787,
+          28,
+          33.200000047683716,
+          43.69999998807907,
+          16,
+          22.899999976158142
+        ],
+        "textureBytes": {
+          "current": 46039040,
+          "peak": 46039040
+        },
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "scrollP95": 6.199999999999818,
+      "openMs": 915,
+      "dragP95": 6.199999999999818,
+      "errors": []
+    },
+    {
+      "target": "http://localhost:3019/",
+      "profile": "desktop",
+      "run": 3,
+      "initial": {
+        "imageRequests": 33,
+        "textureRequests": 9,
+        "imageBytes": 10982808,
+        "scriptBytes": 179739,
+        "uploads": [
+          59.09999996423721,
+          46.30000001192093,
+          36.30000001192093,
+          28.099999964237213,
+          45.39999997615814,
+          39.60000002384186,
+          49,
+          33.10000002384186,
+          51.30000001192093,
+          53.5,
+          39.80000001192093,
+          27.30000001192093,
+          35.60000002384186,
+          36.09999996423721,
+          25.399999976158142,
+          59.799999952316284,
+          23.80000001192093,
+          36.5
+        ],
+        "textureBytes": {
+          "current": 46039040,
+          "peak": 46039040
+        },
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "scrollP95": 6.199999999999818,
+      "openMs": 495,
+      "dragP95": 6.100000000000364,
+      "errors": []
+    },
+    {
+      "target": "http://localhost:3020/",
+      "profile": "desktop",
+      "run": 3,
+      "initial": {
+        "imageRequests": 33,
+        "textureRequests": 9,
+        "imageBytes": 10982808,
+        "scriptBytes": 170705,
+        "uploads": [
+          40.10000002384186,
+          22.600000023841858,
+          30.100000023841858,
+          33.30000001192093,
+          29.900000035762787,
+          13.300000011920929,
+          21.600000023841858,
+          16.899999976158142,
+          34.09999996423721,
+          56.10000002384186,
+          33.90000003576279,
+          22.600000023841858,
+          25.600000023841858,
+          22.599999964237213,
+          14,
+          37.799999952316284,
+          29.399999976158142,
+          36.39999997615814
+        ],
+        "textureBytes": {
+          "current": 46039040,
+          "peak": 46039040
+        },
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "scrollP95": 6.199999999999818,
+      "openMs": 922,
+      "dragP95": 6.199999999999818,
+      "errors": []
+    },
+    {
+      "target": "http://localhost:3019/",
+      "profile": "network-limited",
+      "run": 1,
+      "initial": {
+        "imageRequests": 29,
+        "textureRequests": 5,
+        "imageBytes": 10113130,
+        "scriptBytes": 179739,
+        "uploads": [
+          36,
+          29.400000035762787,
+          19.799999952316284,
+          25.900000035762787,
+          25.69999998807907,
+          19.700000047683716,
+          32.60000002384186,
+          18.900000035762787,
+          26.600000023841858,
+          18.5
+        ],
+        "textureBytes": {
+          "current": 34414592,
+          "peak": 34414592
+        },
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "scrollP95": 6.200000000000728,
+      "openMs": 466,
+      "dragP95": 6.200000000000728,
+      "errors": []
+    },
+    {
+      "target": "http://localhost:3020/",
+      "profile": "network-limited",
+      "run": 1,
+      "initial": {
+        "imageRequests": 29,
+        "textureRequests": 5,
+        "imageBytes": 10113130,
+        "scriptBytes": 170705,
+        "uploads": [
+          36.5,
+          29.5,
+          26.600000023841858,
+          18.80000001192093,
+          23.599999964237213,
+          14.5,
+          24.600000023841858,
+          18.5,
+          18.400000035762787,
+          23.100000023841858
+        ],
+        "textureBytes": {
+          "current": 34414592,
+          "peak": 34414592
+        },
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "scrollP95": 6.200000000000728,
+      "openMs": 907,
+      "dragP95": 6.200000000000728,
+      "errors": []
+    },
+    {
+      "target": "http://localhost:3019/",
+      "profile": "network-limited",
+      "run": 2,
+      "initial": {
+        "imageRequests": 30,
+        "textureRequests": 6,
+        "imageBytes": 10311336,
+        "scriptBytes": 179739,
+        "uploads": [
+          34.700000047683716,
+          29.19999998807907,
+          18.799999952316284,
+          26.5,
+          14.900000035762787,
+          22.80000001192093,
+          24.30000001192093,
+          19.399999976158142,
+          17.5,
+          24.099999964237213,
+          16.900000035762787,
+          20.600000023841858
+        ],
+        "textureBytes": {
+          "current": 35516416,
+          "peak": 38871040
+        },
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "scrollP95": 6.200000000000728,
+      "openMs": 456,
+      "dragP95": 6.200000000000728,
+      "errors": []
+    },
+    {
+      "target": "http://localhost:3020/",
+      "profile": "network-limited",
+      "run": 2,
+      "initial": {
+        "imageRequests": 30,
+        "textureRequests": 6,
+        "imageBytes": 10311336,
+        "scriptBytes": 170705,
+        "uploads": [
+          29.599999964237213,
+          34.700000047683716,
+          19.400000035762787,
+          26.399999976158142,
+          25.19999998807907,
+          16.19999998807907,
+          23.80000001192093,
+          19.30000001192093,
+          23.69999998807907,
+          17.099999964237213,
+          17,
+          23.19999998807907
+        ],
+        "textureBytes": {
+          "current": 35516416,
+          "peak": 38871040
+        },
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "scrollP95": 6.200000000000728,
+      "openMs": 903,
+      "dragP95": 6.200000000000728,
+      "errors": []
+    },
+    {
+      "target": "http://localhost:3019/",
+      "profile": "network-limited",
+      "run": 3,
+      "initial": {
+        "imageRequests": 30,
+        "textureRequests": 6,
+        "imageBytes": 10311336,
+        "scriptBytes": 179739,
+        "uploads": [
+          30.69999998807907,
+          35.69999998807907,
+          20.19999998807907,
+          25.69999998807907,
+          23.399999976158142,
+          21.399999976158142,
+          23.599999964237213,
+          18.19999998807907,
+          23.399999976158142,
+          17.5,
+          20.80000001192093,
+          15.600000023841858
+        ],
+        "textureBytes": {
+          "current": 35516416,
+          "peak": 36773888
+        },
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "scrollP95": 6.200000000000728,
+      "openMs": 447,
+      "dragP95": 6.200000000000728,
+      "errors": []
+    },
+    {
+      "target": "http://localhost:3020/",
+      "profile": "network-limited",
+      "run": 3,
+      "initial": {
+        "imageRequests": 30,
+        "textureRequests": 6,
+        "imageBytes": 10311336,
+        "scriptBytes": 170705,
+        "uploads": [
+          32.09999996423721,
+          36.299999952316284,
+          21.099999964237213,
+          27.099999964237213,
+          14.599999964237213,
+          20.19999998807907,
+          24.69999998807907,
+          26.900000035762787,
+          18.599999964237213,
+          22.700000047683716,
+          24.400000035762787,
+          21.899999976158142
+        ],
+        "textureBytes": {
+          "current": 35516416,
+          "peak": 38871040
+        },
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "scrollP95": 6.200000000000728,
+      "openMs": 945,
+      "dragP95": 6.19999999999709,
+      "errors": []
+    }
+  ]
+}

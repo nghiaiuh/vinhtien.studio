@@ -1,0 +1,191 @@
+{
+  "environment": {
+    "browser": "141.0.7390.37",
+    "cpuThrottle": 4,
+    "cache": "new context per run",
+    "dpr": 1,
+    "note": "CPU throttle is not a physical device or GPU throttle; instrumented timings add overhead; resize/texImage2D are JS call durations, not total GPU time."
+  },
+  "results": [
+    {
+      "profile": "desktop-4x",
+      "run": 1,
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "frames": {
+        "count": 327,
+        "meanMs": 11.989908256880737,
+        "p95Ms": 24.30000000000291,
+        "maxMs": 181.79999999999927,
+        "over33ms": 12
+      },
+      "uploads": {
+        "count": 10,
+        "maxMs": 154.20000000298023,
+        "totalMs": 699.0000000037253
+      },
+      "resizes": {
+        "count": 10,
+        "maxMs": 0.8000000007450581,
+        "totalMs": 2.2999999970197678
+      },
+      "longTasks": {
+        "count": 7,
+        "maxMs": 156,
+        "totalMs": 729
+      },
+      "slowWithUploadOrResize": 7,
+      "galleryActive": true,
+      "errors": []
+    },
+    {
+      "profile": "desktop-4x",
+      "run": 2,
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "frames": {
+        "count": 352,
+        "meanMs": 11.430397727272727,
+        "p95Ms": 24.19999999999709,
+        "maxMs": 163.5,
+        "over33ms": 9
+      },
+      "uploads": {
+        "count": 10,
+        "maxMs": 144,
+        "totalMs": 764.0000000037253
+      },
+      "resizes": {
+        "count": 10,
+        "maxMs": 0.8000000007450581,
+        "totalMs": 2.599999997764826
+      },
+      "longTasks": {
+        "count": 7,
+        "maxMs": 145,
+        "totalMs": 766
+      },
+      "slowWithUploadOrResize": 4,
+      "galleryActive": true,
+      "errors": []
+    },
+    {
+      "profile": "desktop-4x",
+      "run": 3,
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "frames": {
+        "count": 430,
+        "meanMs": 9.329534883720932,
+        "p95Ms": 24.19999999999709,
+        "maxMs": 144.59999999999854,
+        "over33ms": 12
+      },
+      "uploads": {
+        "count": 10,
+        "maxMs": 148.19999999925494,
+        "totalMs": 655.3000000119209
+      },
+      "resizes": {
+        "count": 10,
+        "maxMs": 0.19999999925494194,
+        "totalMs": 1.199999999254942
+      },
+      "longTasks": {
+        "count": 6,
+        "maxMs": 148,
+        "totalMs": 549
+      },
+      "slowWithUploadOrResize": 4,
+      "galleryActive": true,
+      "errors": []
+    },
+    {
+      "profile": "mobile-4x",
+      "run": 1,
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "frames": {
+        "count": 409,
+        "meanMs": 7.852567237163812,
+        "p95Ms": 18.100000000000364,
+        "maxMs": 121,
+        "over33ms": 5
+      },
+      "uploads": {
+        "count": 10,
+        "maxMs": 115.39999999850988,
+        "totalMs": 388.4999999962747
+      },
+      "resizes": {
+        "count": 10,
+        "maxMs": 0.30000000074505806,
+        "totalMs": 0.8999999985098839
+      },
+      "longTasks": {
+        "count": 1,
+        "maxMs": 115,
+        "totalMs": 115
+      },
+      "slowWithUploadOrResize": 2,
+      "galleryActive": true,
+      "errors": []
+    },
+    {
+      "profile": "mobile-4x",
+      "run": 2,
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "frames": {
+        "count": 386,
+        "meanMs": 8.775647668393782,
+        "p95Ms": 12.199999999998909,
+        "maxMs": 163.60000000000036,
+        "over33ms": 8
+      },
+      "uploads": {
+        "count": 10,
+        "maxMs": 154.19999999925494,
+        "totalMs": 856.6999999992549
+      },
+      "resizes": {
+        "count": 10,
+        "maxMs": 1.7999999970197678,
+        "totalMs": 3.599999997764826
+      },
+      "longTasks": {
+        "count": 7,
+        "maxMs": 156,
+        "totalMs": 794
+      },
+      "slowWithUploadOrResize": 6,
+      "galleryActive": true,
+      "errors": []
+    },
+    {
+      "profile": "mobile-4x",
+      "run": 3,
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "frames": {
+        "count": 400,
+        "meanMs": 7.710750000000001,
+        "p95Ms": 12.399999999999636,
+        "maxMs": 127.20000000000073,
+        "over33ms": 5
+      },
+      "uploads": {
+        "count": 10,
+        "maxMs": 125.19999999925494,
+        "totalMs": 428.3999999985099
+      },
+      "resizes": {
+        "count": 10,
+        "maxMs": 0.5,
+        "totalMs": 1.2000000029802322
+      },
+      "longTasks": {
+        "count": 2,
+        "maxMs": 127,
+        "totalMs": 184
+      },
+      "slowWithUploadOrResize": 2,
+      "galleryActive": true,
+      "errors": []
+    }
+  ]
+}

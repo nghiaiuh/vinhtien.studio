@@ -1,0 +1,473 @@
+/* Objects Page — 703fr / 977fr Editorial Split + quynh.moe Scroll Morph Showcase */
+
+html.is-objects-route.objects-bg-revealed {
+  background-color: #dddddd;
+}
+
+html.objects-page-locked,
+html.objects-page-locked body {
+  overflow: hidden;
+  height: 100svh;
+  overscroll-behavior: none;
+}
+
+.objects-page {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  padding: 8px;
+  background: transparent;
+  overflow: hidden;
+  box-sizing: border-box;
+  font-family: var(--sans);
+  color: #1A1A1A;
+}
+
+.objects-panels {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 703fr 977fr;
+  gap: 8px;
+}
+
+/* Left Panel (703fr): Exact quynh.moe/work/travala-travel layout & reveal timing */
+.objects-panel-left {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(24px, 2.38vw, 40px) 32px;
+  border-radius: 8px;
+  background: #ffffff;
+  overflow: hidden;
+  contain: layout style paint;
+  z-index: 1;
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition: opacity 0.48s ease, transform 0.64s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.objects-page.is-left-revealed .objects-panel-left {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.objects-left-body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  opacity: 0;
+}
+
+.objects-page.is-left-revealed .objects-left-body {
+  opacity: 1;
+}
+
+/* quynh.moe masked slide-up reveal (translateY 120% -> 0, 0.62s cubic-bezier(0.16, 1, 0.3, 1)) */
+.objects-reveal {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-block: 0.14em;
+  margin-block: -0.14em;
+  padding-inline: 0.04em;
+  margin-inline: -0.04em;
+}
+
+.objects-reveal--block {
+  display: block;
+}
+
+.objects-reveal--block .objects-reveal-in {
+  display: block;
+  width: 100%;
+}
+
+.objects-reveal-in {
+  display: inline-block;
+  max-width: 100%;
+  transform: translateY(120%);
+  transition: transform 0.62s cubic-bezier(0.16, 1, 0.3, 1) calc(0.2s + var(--i, 0) * 0.05s);
+  will-change: transform;
+}
+
+.objects-page.is-left-revealed .objects-reveal-in {
+  transform: translateY(0px);
+}
+
+.objects-page.is-wipe-done .objects-reveal-in {
+  transform: translateY(0px);
+  transition: none;
+}
+
+.objects-left-title {
+  margin: 0;
+  width: 100%;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: clamp(28px, 4vw, 72px);
+  line-height: 1.12;
+  letter-spacing: -0.028em;
+  white-space: nowrap;
+  color: #1A1A1A;
+}
+
+.objects-left-title .objects-reveal {
+  display: block;
+  width: 100%;
+  padding-block: 0.16em;
+  margin-block: -0.16em;
+}
+
+.objects-left-meta {
+  margin: clamp(36px, 7.3vh, 80px) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.objects-left-row {
+  display: grid;
+  grid-template-columns: 44.14% 1fr;
+  align-items: baseline;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #1A1A1A;
+}
+
+.objects-left-label {
+  color: rgba(26, 26, 26, 0.6);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.objects-left-value {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #1A1A1A;
+  text-align: justify;
+  text-justify: inter-word;
+}
+
+.objects-left-divider {
+  display: block;
+  width: 100%;
+  height: 1px;
+  margin-block: -0.5px;
+  background: rgba(7, 7, 7, 0.14);
+}
+
+@media (max-width: 1200px) {
+  .objects-left-row {
+    grid-template-columns: 96px 1fr;
+  }
+}
+
+/* Right Panel (977fr): quynh.moe Distance-Driven Aspect Morphing Showcase */
+.objects-panel-right {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+  isolation: isolate;
+  z-index: 3;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+.objects-page.is-flipping .objects-panel-right,
+.objects-page.is-flipping .objects-ws,
+.objects-page.is-flipping .objects-ws-slides {
+  overflow: visible;
+}
+
+.objects-ws {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+}
+
+.objects-ws-slides {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.objects-ws-slide {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  background: transparent;
+}
+
+.objects-ws-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(13, 13, 12, 0.42);
+  opacity: 1;
+  will-change: opacity;
+  pointer-events: none;
+}
+
+.objects-ws-in {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.objects-ws-slide img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  display: block;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.objects-ws-info {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  color: #fef9f6;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition: opacity 0.54s ease 0.1s, transform 0.66s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+}
+
+.objects-page.is-ready .objects-ws-info {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.objects-page.is-ready .objects-ws-info.is-picker-hidden {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+}
+
+.objects-ws-slot {
+  position: absolute;
+  top: 50%;
+  height: 1.35em;
+  margin-top: -0.675em;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: #1A1A1A;
+  transition: color 0.22s ease, text-shadow 0.22s ease;
+}
+
+.objects-ws-info.is-full-bleed .objects-ws-slot {
+  color: #fef9f6;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.32);
+}
+
+.objects-ws-idx {
+  left: clamp(18px, 2.4vw, 32px);
+}
+
+.objects-ws-count {
+  right: clamp(18px, 2.4vw, 32px);
+  text-align: right;
+}
+
+.objects-slot-flip {
+  display: block;
+  animation: objects-slot-enter 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes objects-slot-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.objects-ws-col {
+  position: absolute;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+
+.objects-ws-cats {
+  left: calc(50% - 50px);
+}
+
+.objects-ws-names {
+  left: calc(50% + 50px);
+}
+
+.objects-ws-item {
+  position: absolute;
+  top: -0.6667em;
+  white-space: nowrap;
+  font-family: var(--sans);
+  font-size: clamp(15px, 1.35vw, 19px);
+  font-weight: 600;
+  line-height: 1.3333;
+  letter-spacing: -0.015em;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.28);
+  will-change: transform, opacity;
+}
+
+.objects-ws-cats .objects-ws-item {
+  right: 0;
+  transform-origin: right center;
+  font-weight: 500;
+}
+
+.objects-ws-names .objects-ws-item {
+  left: 0;
+  transform-origin: left center;
+}
+
+.objects-ws-ticks {
+  position: absolute;
+  left: calc(50% - 18px);
+  top: 50%;
+  width: 36px;
+  height: 0;
+}
+
+.objects-ws-tick {
+  position: absolute;
+  left: 0;
+  top: -0.75px;
+  width: 36px;
+  height: 1.5px;
+  background: #fef9f6;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
+@media (max-width: 900px) {
+  .objects-page {
+    padding: 0;
+  }
+
+  .objects-panels {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .objects-panel-left {
+    display: none;
+  }
+
+  .objects-panel-right {
+    border-radius: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .objects-ws-slot {
+    display: none;
+  }
+
+  .objects-ws-cats {
+    left: calc(50% - 30px);
+  }
+
+  .objects-ws-names {
+    left: calc(50% + 30px);
+  }
+
+  .objects-ws-item {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .objects-panel-left,
+  .objects-ws,
+  .objects-ws-info,
+  .objects-slot-flip,
+  .home-return-flip {
+    transition-duration: 0.15s !important;
+    animation-duration: 0.15s !important;
+  }
+
+  .objects-reveal-in {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* Single-element GPU compositor reverse FLIP overlay for /objects -> / outro */
+.home-return-flip {
+  position: fixed;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  backface-visibility: hidden;
+  contain: layout style paint;
+}
+
+.home-return-flip-scrim {
+  position: absolute;
+  inset: 0;
+  background: #0d0d0c;
+  pointer-events: none;
+  will-change: opacity;
+  z-index: 1;
+}
+
+.home-return-flip-in {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.home-return-flip img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: center center;
+  display: block;
+  pointer-events: none;
+}

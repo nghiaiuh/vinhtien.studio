@@ -1,0 +1,396 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { useReducedMotion } from './useReducedMotion';
+import { hasFineHoverPointer } from './pointer-env';
+import {
+  hideMenuSnapCursor,
+  setGlobalCursorMorphing,
+  subscribeMenuSnap,
+} from './menu-snap-cursor';
+
+const BASE_BOX = 100;
+const REST_SIZE = 12;
+const RING_SIZE = 18;
+const EXPAND_SIZE = 16;
+
+// Staging buffers so enter/leave animations always read clearly even during rapid sweeps
+const ENTER_HOLD_MS = 115; // Hold cursor width at button center before widening to full button
+const LEAVE_HOLD_MS = 95;  // Keep button width briefly on exit before shrinking back to cursor
+
+// Smooth exponential damping rates (frame-rate independent)
+const FREE_POS_LAMBDA = 28;
+const PULL_POS_LAMBDA = 18;
+const EXPAND_SIZE_LAMBDA = 11;
+const SHRINK_SIZE_LAMBDA = 13;
+const SETTLE_EPS = 0.08;
+
+export default function GlobalCursor() {
+  const cursorRef = useRef<HTMLDivElement | null>(null);
+  const shapeRef = useRef<HTMLSpanElement | null>(null);
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const cursor = cursorRef.current;
+    const shape = shapeRef.current;
+    if (!cursor || !shape || !hasFineHoverPointer() || reduceMotion) {
+      return;
+    }
+
+    const label = cursor.querySelector<HTMLElement>('[data-global-cursor-label]');
+
+    let rafId = 0;
+    let lastTime = 0;
+    let hasPosition = false;
+    let visible = false;
+    let inFreeGallery = false;
+    let currentMode: 'default' | 'ring' | 'expand' | 'snap' = 'default';
+    let currentLabel = '';
+
+    // Continuous cursor physics state (single GPU element, never hides on menu hover)
+    let curX = 0;
+    let curY = 0;
+    let curW = REST_SIZE;
+    let curH = REST_SIZE;
+
+    let mouseX = -1;
+    let mouseY = -1;
+
+    // Magnetic menu-button snap state
+    let snapTarget: HTMLElement | null = null;
+    let snapCx = 0;
+    let snapCy = 0;
+    let snapW = REST_SIZE;
+    let snapH = REST_SIZE;
+    let snapEnteredAt = 0;
+    let snapLeftAt = 0;
+    let leaveHoldW = REST_SIZE;
+    let leaveHoldH = REST_SIZE;
+
+    const writeTransform = () => {
+      cursor.style.transform = `translate3d(${curX.toFixed(2)}px, ${curY.toFixed(2)}px, 0px)`;
+      shape.style.transform = `translate3d(-50%, -50%, 0px) scale(${(curW / BASE_BOX).toFixed(4)}, ${(curH / BASE_BOX).toFixed(4)})`;
+    };
+
+    const syncVisibility = (nextVisible: boolean) => {
+      if (nextVisible === visible) return;
+      visible = nextVisible;
+      cursor.classList.toggle('is-visible', visible);
+    };
+
+    const syncModeClasses = (mode: 'default' | 'ring' | 'expand' | 'snap', text = '') => {
+      if (mode !== currentMode) {
+        currentMode = mode;
+        cursor.classList.toggle('is-ring', mode === 'ring');
+        cursor.classList.toggle('is-expand', mode === 'expand');
+        cursor.classList.toggle('is-snap', mode === 'snap');
+      }
+      if (label && text !== currentLabel) {
+        currentLabel = text;
+        label.textContent = text;
+      }
+    };
+
+    const stopLoop = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      lastTime = 0;
+    };
+
+    const measureSnapTarget = (el: HTMLElement): boolean => {
+      const labelEl = el.querySelector<HTMLElement>('span') ?? el;
+      const r = labelEl.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return false;
+      snapCx = r.left + r.width * 0.5;
+      snapCy = r.top + r.height * 0.5;
+      snapW = r.width;
+      snapH = r.height;
+      return true;
+    };
+
+    const wakeLoop = () => {
+      if (!rafId) {
+        lastTime = 0;
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const tick = (now: number) => {
+      rafId = 0;
+      const dt = lastTime ? Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000)) : 1 / 60;
+      lastTime = now;
+
+      let targetX = mouseX;
+      let targetY = mouseY;
+      let targetW =
+        currentMode === 'ring' ? RING_SIZE : currentMode === 'expand' ? EXPAND_SIZE : REST_SIZE;
+      let targetH = targetW;
+      let posLambda = FREE_POS_LAMBDA;
+      let sizeLambda = SHRINK_SIZE_LAMBDA;
+      let waitingTimer = false;
+
+      if (snapTarget && snapTarget.isConnected) {
+        targetX = snapCx;
+        targetY = snapCy;
+        posLambda = PULL_POS_LAMBDA;
+        const elapsedSinceEnter = now - snapEnteredAt;
+        if (elapsedSinceEnter < ENTER_HOLD_MS) {
+          // Stage 1 (enter lead-in): pull into button center at cursor width x button height
+          targetW = REST_SIZE;
+          targetH = snapH;
+          sizeLambda = PULL_POS_LAMBDA;
+          waitingTimer = true;
+        } else {
+          // Stage 2 (expand): widen symmetrically outward to cover full button
+          targetW = snapW;
+          targetH = snapH;
+          sizeLambda = EXPAND_SIZE_LAMBDA;
+        }
+      } else {
+        if (snapTarget && !snapTarget.isConnected) {
+          snapTarget = null;
+          snapLeftAt = now;
+          leaveHoldW = curW;
+          leaveHoldH = curH;
+        }
+        const elapsedSinceLeave = snapLeftAt > 0 ? now - snapLeftAt : Infinity;
+        if (elapsedSinceLeave < LEAVE_HOLD_MS) {
+          // Stage 3 (leave hold): keep button width briefly while following mouse out
+          targetW = leaveHoldW;
+          targetH = leaveHoldH;
+          waitingTimer = true;
+        } else if (snapLeftAt > 0 && Math.abs(curW - targetW) < 0.8 && Math.abs(curH - targetH) < 0.8) {
+          snapLeftAt = 0;
+        }
+      }
+
+      const posAlpha = 1 - Math.exp(-posLambda * dt);
+      const sizeAlpha = 1 - Math.exp(-sizeLambda * dt);
+      curX += (targetX - curX) * posAlpha;
+      curY += (targetY - curY) * posAlpha;
+      curW += (targetW - curW) * sizeAlpha;
+      curH += (targetH - curH) * sizeAlpha;
+
+      const isMorphing =
+        snapTarget !== null ||
+        snapLeftAt > 0 ||
+        Math.abs(curW - REST_SIZE) > 1.2 ||
+        Math.abs(curH - REST_SIZE) > 1.2;
+      setGlobalCursorMorphing(isMorphing);
+
+      // Stay visible whenever magnetically snapped OR finishing its shrink tail back to 12x12
+      if (snapTarget !== null || isMorphing) {
+        syncVisibility(hasPosition);
+      } else if (inFreeGallery) {
+        syncVisibility(false);
+      }
+
+      const settled =
+        !waitingTimer &&
+        Math.abs(targetX - curX) < SETTLE_EPS &&
+        Math.abs(targetY - curY) < SETTLE_EPS &&
+        Math.abs(targetW - curW) < SETTLE_EPS &&
+        Math.abs(targetH - curH) < SETTLE_EPS;
+
+      if (settled) {
+        curX = targetX;
+        curY = targetY;
+        curW = targetW;
+        curH = targetH;
+        writeTransform();
+        lastTime = 0;
+        if (inFreeGallery && !snapTarget) {
+          syncVisibility(false);
+          setGlobalCursorMorphing(false);
+        }
+        return;
+      }
+
+      writeTransform();
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    // Subscribe to DifferenceButton hover enter/leave commands
+    subscribeMenuSnap((target, clientX, clientY) => {
+      const now = performance.now();
+      if (target) {
+        if (!measureSnapTarget(target)) return;
+        const wasSnapped = snapTarget !== null;
+        snapTarget = target;
+        snapLeftAt = 0;
+
+        if (!hasPosition) {
+          const sx = clientX ?? snapCx;
+          const sy = clientY ?? snapCy;
+          mouseX = sx;
+          mouseY = sy;
+          curX = sx;
+          curY = sy;
+          curW = REST_SIZE;
+          curH = REST_SIZE;
+          hasPosition = true;
+          writeTransform();
+        } else if (inFreeGallery && !visible && clientX !== undefined && clientY !== undefined) {
+          // Seamless handoff from Home gallery custom-cursor into header menu
+          curX = clientX;
+          curY = clientY;
+          curW = REST_SIZE;
+          curH = REST_SIZE;
+          writeTransform();
+        }
+
+        // Only apply enter lead-in pause when arriving from outside the menu;
+        // gliding directly from one menu button to another transitions continuously
+        if (!wasSnapped) {
+          snapEnteredAt = now;
+        }
+        syncModeClasses('snap');
+        setGlobalCursorMorphing(true);
+        syncVisibility(true);
+        wakeLoop();
+      } else {
+        if (!snapTarget) return;
+        snapTarget = null;
+        snapLeftAt = now;
+        leaveHoldW = curW;
+        leaveHoldH = curH;
+        syncModeClasses('default');
+        wakeLoop();
+      }
+    });
+
+    const evaluateHit = (x: number, y: number, hit: HTMLElement | null) => {
+      mouseX = x;
+      mouseY = y;
+
+      if (!hit || !hit.isConnected) {
+        if (!snapTarget) syncVisibility(false);
+        return;
+      }
+
+      if (hit.closest('input, textarea, select')) {
+        if (!snapTarget) syncVisibility(false);
+        return;
+      }
+
+      // When snapped to a menu button, keep cursor visible & owned by the magnetic snap
+      if (snapTarget) {
+        inFreeGallery = false;
+        wakeLoop();
+        return;
+      }
+
+      const overGallery = Boolean(hit.closest('.hero, .free-gallery'));
+      inFreeGallery = overGallery;
+
+      if (!hasPosition) {
+        hasPosition = true;
+        curX = x;
+        curY = y;
+        curW = REST_SIZE;
+        curH = REST_SIZE;
+        writeTransform();
+      }
+
+      // If still shrinking back from a menu button, stay visible until shrink completes
+      const isShrinking =
+        snapLeftAt > 0 ||
+        Math.abs(curW - REST_SIZE) > 1.2 ||
+        Math.abs(curH - REST_SIZE) > 1.2;
+
+      if (overGallery && !isShrinking) {
+        syncVisibility(false);
+        return;
+      }
+
+      if (!visible) {
+        // Snap position when reappearing so cursor never streaks from an old corner
+        curX = x;
+        curY = y;
+        writeTransform();
+      }
+
+      const expandTarget = hit.closest<HTMLElement>('[data-cursor-expand]');
+      if (expandTarget && !isShrinking) {
+        syncModeClasses('expand', expandTarget.dataset.cursorExpand || 'Phóng to');
+      } else {
+        syncModeClasses('default');
+      }
+
+      syncVisibility(true);
+      wakeLoop();
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return;
+      evaluateHit(
+        event.clientX,
+        event.clientY,
+        event.target instanceof HTMLElement ? event.target : null
+      );
+    };
+
+    const onCursorRefresh = () => {
+      if (mouseX < 0 || mouseY < 0) return;
+      const el = document.elementFromPoint(mouseX, mouseY);
+      evaluateHit(mouseX, mouseY, el instanceof HTMLElement ? el : null);
+    };
+
+    const onResize = () => {
+      if (snapTarget && snapTarget.isConnected) {
+        measureSnapTarget(snapTarget);
+        wakeLoop();
+      }
+    };
+
+    const onLeaveWindow = (event: PointerEvent) => {
+      if (!event.relatedTarget) {
+        stopLoop();
+        snapTarget = null;
+        snapLeftAt = 0;
+        hasPosition = false;
+        setGlobalCursorMorphing(false);
+        syncVisibility(false);
+      }
+    };
+
+    const onBlur = () => {
+      stopLoop();
+      snapTarget = null;
+      snapLeftAt = 0;
+      hasPosition = false;
+      setGlobalCursorMorphing(false);
+      syncVisibility(false);
+      hideMenuSnapCursor();
+    };
+
+    document.documentElement.classList.add('has-global-cursor');
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('vt:cursor-refresh', onCursorRefresh);
+    window.addEventListener('resize', onResize, { passive: true });
+    document.addEventListener('pointerout', onLeaveWindow, { passive: true });
+    window.addEventListener('blur', onBlur);
+
+    return () => {
+      subscribeMenuSnap(null);
+      setGlobalCursorMorphing(false);
+      stopLoop();
+      cursor.classList.remove('is-visible', 'is-ring', 'is-expand', 'is-snap');
+      document.documentElement.classList.remove('has-global-cursor');
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('vt:cursor-refresh', onCursorRefresh);
+      window.removeEventListener('resize', onResize);
+      document.removeEventListener('pointerout', onLeaveWindow);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [reduceMotion]);
+
+  return (
+    <div ref={cursorRef} className="global-cursor" aria-hidden="true">
+      <span className="global-cursor__label" data-global-cursor-label />
+      <span ref={shapeRef} className="global-cursor__shape" />
+    </div>
+  );
+}

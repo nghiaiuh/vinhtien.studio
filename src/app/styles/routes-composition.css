@@ -1,0 +1,255 @@
+/* Existing secondary routes: editorial index, project sheet and studio pages. */
+.route-page {
+   position: relative;
+   min-height: 100svh;
+   background: transparent;
+   color: #1A1A1A;
+   font-family: var(--sans);
+   overflow-x: clip
+}
+
+.route-page:has(.route-about) {
+   background: transparent
+}
+
+.route-page .mobile-site-nav {
+   z-index: 41
+}
+
+.route-about>span,
+.route-form-page>span,
+.route-legal>span,
+.route-not-found>span {
+   display: block;
+   color: #888;
+   font-size: 10px;
+   letter-spacing: .12em;
+   text-transform: uppercase
+}
+
+.route-about,
+.route-form-page,
+.route-legal,
+.route-not-found {
+   width: min(1200px, calc(100vw - 64px));
+   margin: 0 auto;
+   padding: clamp(140px, 20vh, 200px) 0 100px
+}
+
+.route-about h1,
+.route-form-page h1,
+.route-legal h1,
+.route-not-found h1 {
+   margin: 28px 0 50px;
+   font-size: clamp(76px, 14vw, 190px);
+   font-weight: 500;
+   line-height: .82;
+   letter-spacing: -.09em
+}
+
+.route-about h1 {
+   font-size: clamp(48px, 7.2vw, 108px)
+}
+
+@keyframes route-legal-resolve {
+   from {
+      opacity: 0;
+      filter: blur(10px);
+      transform: translateY(14px)
+   }
+
+   to {
+      opacity: 1;
+      filter: blur(0);
+      transform: translateY(0)
+   }
+}
+
+.route-legal h1,
+.route-not-found h1,
+.route-form-page h1 {
+   animation: route-legal-resolve .92s cubic-bezier(.65, 0, .35, 1) both
+}
+
+.route-legal>p,
+.route-legal>a,
+.route-not-found>a,
+.route-form-page form {
+   animation: route-legal-resolve .94s .12s cubic-bezier(.65, 0, .35, 1) both
+}
+
+.route-form-page {
+   display: grid;
+   grid-template-columns: minmax(0, 1fr) minmax(330px, .8fr);
+   column-gap: 10vw;
+   align-items: start
+}
+
+.route-form-page>span,
+.route-form-page h1 {
+   grid-column: 1
+}
+
+.route-form-page h1 {
+   margin-bottom: 0
+}
+
+.route-form-page form {
+   grid-column: 2;
+   grid-row: 1/span 2;
+   display: flex;
+   flex-direction: column;
+   gap: 22px;
+   padding-top: 25px
+}
+
+.route-form-page label {
+   display: flex;
+   flex-direction: column;
+   gap: 9px;
+   color: #777;
+   font-size: 10px;
+   letter-spacing: .09em;
+   text-transform: uppercase
+}
+
+.route-form-page input,
+.route-form-page textarea {
+   width: 100%;
+   padding: 10px 0;
+   border: 0;
+   border-bottom: 1px solid #14141444;
+   border-radius: 0;
+   background: transparent;
+   color: #141414;
+   font: 16px/1.35 var(--sans);
+   letter-spacing: 0;
+   resize: vertical
+}
+
+.route-form-page input:focus,
+.route-form-page textarea:focus {
+   outline: none;
+   border-color: #141414
+}
+
+.route-form-page form>button {
+   align-self: flex-start;
+   padding: 13px 0;
+   border: 0;
+   border-bottom: 1px solid #141414;
+   background: none;
+   color: #141414;
+   font-size: 11px;
+   letter-spacing: .08em;
+   cursor: pointer
+}
+
+.route-form-page form>button:hover {
+   opacity: .5
+}
+
+.route-form-page form>p {
+   font-size: 12px;
+   line-height: 1.5
+}
+
+.route-legal,
+.route-not-found {
+   max-width: 900px
+}
+
+.route-legal h1,
+.route-not-found h1 {
+   font-size: clamp(60px, 11vw, 150px)
+}
+
+.route-legal>p {
+   max-width: 620px;
+   margin: 0 0 36px;
+   font-size: 18px;
+   line-height: 1.4
+}
+
+.route-legal>a,
+.route-not-found>a {
+   display: inline-block;
+   color: #141414;
+   font-size: 11px;
+   font-weight: 600;
+   letter-spacing: .08em;
+   text-decoration: none
+}
+
+@media(max-width:980px) {
+   .route-about,
+   .route-form-page,
+   .route-legal,
+   .route-not-found {
+      width: calc(100vw - 40px)
+   }
+
+   .route-form-page {
+      column-gap: 6vw
+   }
+}
+
+@media(max-width:640px) {
+   .route-about,
+   .route-form-page,
+   .route-legal,
+   .route-not-found {
+      width: auto;
+      margin: 0 16px;
+      padding: 104px 0 68px
+   }
+
+   .route-about h1,
+   .route-form-page h1,
+   .route-legal h1,
+   .route-not-found h1 {
+      margin: 22px 0 34px;
+      font-size: clamp(68px, 18vw, 112px)
+   }
+
+   .route-about h1 {
+      font-size: clamp(44px, 12vw, 76px)
+   }
+
+   .route-form-page {
+      display: flex;
+      flex-direction: column;
+      gap: 0
+   }
+
+   .route-form-page h1 {
+      margin-bottom: 28px
+   }
+
+   .route-form-page form {
+      width: 100%;
+      gap: 20px;
+      padding-top: 0
+   }
+
+   .route-legal>p {
+      font-size: 16px
+   }
+}
+
+@media(prefers-reduced-motion:reduce) {
+
+   .route-page *,
+   .route-page *::before,
+   .route-page *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important
+   }
+
+   .site-grain,
+   .global-cursor {
+      display: none !important
+   }
+}
+

@@ -1,0 +1,45 @@
+/* Box geometry is configured in features/home/config/gallery-layouts.ts. */
+
+.free-gallery {
+   min-height: 690px;
+   max-height: 1100px;
+}
+
+.free-gallery .free-image {
+   --gallery-y: var(--gallery-desktop-y);
+   left: var(--gallery-desktop-left);
+   right: var(--gallery-desktop-right);
+   width: var(--gallery-desktop-width, auto);
+   max-width: none;
+   height: var(--gallery-desktop-height, auto);
+   aspect-ratio: var(--gallery-aspect, 3 / 4);
+}
+
+@media(max-width:900px) {
+   .free-gallery .free-image {
+      --gallery-y: var(--gallery-tablet-y);
+      left: var(--gallery-tablet-left);
+      right: var(--gallery-tablet-right);
+      width: var(--gallery-tablet-width, auto);
+      max-width: none;
+      height: var(--gallery-tablet-height, auto);
+   }
+}
+
+
+@media (max-width: 620px) {
+   .free-gallery {
+      min-height: 720px;
+      max-height: none;
+   }
+
+   .free-gallery .free-image {
+      --gallery-y: var(--gallery-mobile-y, 0);
+      display: var(--gallery-mobile-display);
+      left: var(--gallery-mobile-left, auto);
+      right: var(--gallery-mobile-right, auto);
+      width: var(--gallery-mobile-width, auto);
+      max-width: none;
+      height: var(--gallery-mobile-height, auto);
+   }
+}

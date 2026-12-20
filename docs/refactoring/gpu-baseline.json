@@ -1,0 +1,18 @@
+{
+  "note": "EXT_disjoint_timer_query elapsed time per WebGL draw; excludes CPU and compositor; invalid/disjoint samples discarded; instrumentation affects timings",
+  "viewport": "1440x900, DPR 1",
+  "summary": {
+    "drawArrays": {
+      "count": 85,
+      "meanMs": 0.6164780352941176,
+      "p95Ms": 0.713072,
+      "maxMs": 0.735572
+    },
+    "drawElements": {
+      "count": 2440,
+      "meanMs": 0.06164954918032783,
+      "p95Ms": 0.176197,
+      "maxMs": 0.364166
+    }
+  }
+}

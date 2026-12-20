@@ -1,0 +1,75 @@
+{
+  "environment": {
+    "browser": "141.0.7390.37",
+    "viewport": "1440x900",
+    "dpr": 1,
+    "cache": "new context per run",
+    "frames": "hover then scroll; RAF intervals, not GPU timings",
+    "textureBytes": "RGBA8 uploaded texture estimate, excludes other GPU allocations"
+  },
+  "runs": [
+    {
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "before": {
+        "bytes": 64756736,
+        "peakBytes": 64756736,
+        "uploads": 28,
+        "deleted": 0
+      },
+      "count": 571,
+      "meanMs": 6.3462346760070005,
+      "p95Ms": 6.30000000000291,
+      "maxMs": 42.5,
+      "over33ms": 1,
+      "textures": {
+        "bytes": 64756736,
+        "peakBytes": 64756736,
+        "uploads": 28,
+        "deleted": 0
+      },
+      "errors": []
+    },
+    {
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "before": {
+        "bytes": 64756736,
+        "peakBytes": 64756736,
+        "uploads": 28,
+        "deleted": 0
+      },
+      "count": 590,
+      "meanMs": 6.151864406779665,
+      "p95Ms": 6.200000000000728,
+      "maxMs": 24.200000000000728,
+      "over33ms": 0,
+      "textures": {
+        "bytes": 64756736,
+        "peakBytes": 64756736,
+        "uploads": 28,
+        "deleted": 0
+      },
+      "errors": []
+    },
+    {
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "before": {
+        "bytes": 64756736,
+        "peakBytes": 64756736,
+        "uploads": 28,
+        "deleted": 0
+      },
+      "count": 590,
+      "meanMs": 6.121355932203388,
+      "p95Ms": 6.200000000000728,
+      "maxMs": 24.30000000000291,
+      "over33ms": 0,
+      "textures": {
+        "bytes": 64756736,
+        "peakBytes": 64756736,
+        "uploads": 28,
+        "deleted": 0
+      },
+      "errors": []
+    }
+  ]
+}

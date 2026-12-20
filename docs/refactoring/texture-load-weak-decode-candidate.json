@@ -1,0 +1,71 @@
+{
+  "environment": {
+    "browser": "141.0.7390.37",
+    "cpuThrottle": 4,
+    "cache": "new context per run",
+    "dpr": 1,
+    "note": "CPU throttle is not a physical device or GPU throttle; instrumented timings add overhead; resize/texImage2D are JS call durations, not total GPU time."
+  },
+  "results": [
+    {
+      "profile": "desktop-4x",
+      "run": 1,
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "frames": {
+        "count": 317,
+        "meanMs": 12.99873817034701,
+        "p95Ms": 19.5,
+        "maxMs": 218.20000000000073,
+        "over33ms": 10
+      },
+      "uploads": {
+        "count": 10,
+        "maxMs": 204.89999999850988,
+        "totalMs": 1181.3999999947846
+      },
+      "resizes": {
+        "count": 10,
+        "maxMs": 1.5,
+        "totalMs": 5.800000008195639
+      },
+      "longTasks": {
+        "count": 1,
+        "maxMs": 64,
+        "totalMs": 64
+      },
+      "slowWithUploadOrResize": 5,
+      "galleryActive": true,
+      "errors": []
+    },
+    {
+      "profile": "mobile-4x",
+      "run": 1,
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "frames": {
+        "count": 306,
+        "meanMs": 12.178758169934632,
+        "p95Ms": 18,
+        "maxMs": 472.6000000000022,
+        "over33ms": 6
+      },
+      "uploads": {
+        "count": 10,
+        "maxMs": 204.69999999925494,
+        "totalMs": 1553
+      },
+      "resizes": {
+        "count": 10,
+        "maxMs": 2.800000000745058,
+        "totalMs": 6.099999997764826
+      },
+      "longTasks": {
+        "count": 0,
+        "maxMs": 0,
+        "totalMs": 0
+      },
+      "slowWithUploadOrResize": 6,
+      "galleryActive": true,
+      "errors": []
+    }
+  ]
+}
