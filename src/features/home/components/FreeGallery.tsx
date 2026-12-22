@@ -1,6 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
+import { useI18n } from '@/core/i18n/I18nProvider';
 import { dimensionsForImage, exhibits, type Exhibit } from '@/foundation/works-data';
 import { galleryScenes, type GalleryFrame } from '@/features/home/config/gallery-layouts';
 
@@ -26,13 +27,14 @@ export default function FreeGallery({
   modalIsOpen,
   onSelectExhibit,
 }: FreeGalleryProps) {
+  const { t } = useI18n();
   if (!galleryScenes.length) return null;
 
   return (
     <section
       className="free-gallery"
       id="collection"
-      aria-label="Gallery hình ảnh Vĩnh Tiến"
+      aria-label={t.home.galleryAria}
       aria-hidden={modalIsOpen ? true : undefined}
       inert={modalIsOpen ? true : undefined}
     >
@@ -46,6 +48,7 @@ export default function FreeGallery({
           if (!image) throw new Error(`Gallery box "${box.id}": image unavailable`);
           const [natW, natH] = dimensionsForImage(image);
           const [imgWidth, imgHeight] = box.preserveAspect ? [natW, natH] : [3, 4];
+          const localizedTitle = t.exhibitTitles[item.id] ?? item.title;
           const position = {
             ...frameVars('desktop', box.desktop),
             ...frameVars('tablet', box.tablet),
@@ -66,13 +69,13 @@ export default function FreeGallery({
               data-box-id={box.id}
               data-exhibit-id={item.id}
               data-loop-scene={sceneIndex}
-              data-cursor-label={item.title}
+              data-cursor-label={localizedTitle}
               data-diffusion-src={image}
               data-natural-w={natW}
               data-natural-h={natH}
               style={position}
               onClick={onSelectExhibit ? (event) => onSelectExhibit(item, image, event.currentTarget) : undefined}
-              aria-label={`Mở ${item.title} — hình ảnh minh họa`}
+              aria-label={t.home.openImageAria(localizedTitle)}
             >
               <span style={{ backgroundImage: `url("${image}")` }} />
             </button>

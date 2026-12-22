@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import gsap from 'gsap';
 import Lenis from 'lenis';
+import { useI18n } from '@/core/i18n/I18nProvider';
 import { useReducedMotion } from '@/core/interaction/useReducedMotion';
-import { aboutChapters } from '@/features/routes/config/route-content';
 
 export default function AboutView() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const reduceMotion = useReducedMotion();
+  const { t } = useI18n();
   const [storyOpen, setStoryOpen] = useState(true);
   const [ready, setReady] = useState(false);
 
@@ -76,7 +77,7 @@ export default function AboutView() {
             aria-expanded={storyOpen}
             onClick={() => setStoryOpen((prev) => !prev)}
           >
-            <span>STORY</span>
+            <span>{t.about.storyHeading}</span>
             <span className="route-about__brackets" aria-hidden="true">
               <span className="route-about__bracket-left">[ </span>
               <span className="route-about__bracket-sign">{storyOpen ? '-' : '+'}</span>
@@ -87,61 +88,37 @@ export default function AboutView() {
           <div className="route-about__story-collapse">
             <div className="route-about__story-collapse-inner">
               <div className="route-about__story-body">
-                <p
-                  className="about-reveal-lines"
-                  data-about-reveal=""
-                  style={{ '--line': 0 } as CSSProperties}
-                >
-                  <span className="about-reveal-lines__mask">
-                    <span className="about-reveal-lines__text">
-                      — Nghề điêu khắc thủ công đến với người thợ từ những năm tháng miệt mài bên
-                      xưởng nhỏ, nơi mọi công đoạn đều bắt đầu từ đôi tay và sự quan sát bền bỉ.
+                {t.about.paragraphs.map((paragraph, lineIdx) => (
+                  <p
+                    key={lineIdx}
+                    className="about-reveal-lines"
+                    data-about-reveal=""
+                    style={{ '--line': lineIdx } as CSSProperties}
+                  >
+                    <span className="about-reveal-lines__mask">
+                      <span className="about-reveal-lines__text">{paragraph}</span>
                     </span>
-                  </span>
-                </p>
-                <p
-                  className="about-reveal-lines"
-                  data-about-reveal=""
-                  style={{ '--line': 1 } as CSSProperties}
-                >
-                  <span className="about-reveal-lines__mask">
-                    <span className="about-reveal-lines__text">
-                      Đi qua hàng chục năm gắn bó với nghề, tuổi đời người nghệ nhân lặng lẽ in dấu
-                      qua sự kiên nhẫn, kỷ luật và tình yêu dành cho từng khối vật liệu thô sơ.
-                    </span>
-                  </span>
-                </p>
-                <p
-                  className="about-reveal-lines"
-                  data-about-reveal=""
-                  style={{ '--line': 2 } as CSSProperties}
-                >
-                  <span className="about-reveal-lines__mask">
-                    <span className="about-reveal-lines__text">
-                      Không chạy theo số lượng, mỗi chặng đường làm nghề là một lần giữ lại tinh thần
-                      thủ công truyền thống qua nhiều thế hệ.
-                    </span>
-                  </span>
-                </p>
+                  </p>
+                ))}
               </div>
             </div>
           </div>
         </div>
 
         <div className="route-about__artist">
-          <span>Nghệ nhân</span>
+          <span>{t.about.artistLabel}</span>
           <strong
             className="about-reveal-block"
             data-about-reveal=""
             style={{ '--i': 0 } as CSSProperties}
           >
-            Vĩnh Tiến
+            {t.about.artistName}
           </strong>
         </div>
       </div>
 
       <div className="route-about__rail">
-        {aboutChapters.map((chapter, chapterIndex) => (
+        {t.about.chapters.map((chapter, chapterIndex) => (
           <figure key={chapter.id} id={`about-chapter-${chapter.id}`} className="route-about__item">
             <div
               className="about-reveal-media"
@@ -159,7 +136,7 @@ export default function AboutView() {
             <dl className="route-about__meta">
               {chapter.fields.map((field, fieldIndex) => (
                 <div
-                  key={field.label}
+                  key={`${chapter.id}-${fieldIndex}`}
                   className={field.wide ? 'route-about__meta-wide' : undefined}
                 >
                   <dt>{field.label}</dt>

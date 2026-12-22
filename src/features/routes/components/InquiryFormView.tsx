@@ -1,18 +1,20 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { careerFocuses, contactReasons } from '@/features/routes/config/route-content';
+import { useI18n } from '@/core/i18n/I18nProvider';
 
 type InquiryFormViewProps = {
   section: 'contact' | 'careers';
 };
 
 export default function InquiryFormView({ section }: InquiryFormViewProps) {
+  const { locale, t } = useI18n();
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [selectedOption, setSelectedOption] = useState('');
-  const [notice, setNotice] = useState('');
-  const options = section === 'contact' ? contactReasons : careerFocuses;
-  const fieldLabel = section === 'contact' ? 'Lĩnh vực quan tâm' : 'Vị trí quan tâm';
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const options = section === 'contact' ? t.forms.contactReasons : t.forms.careerFocuses;
+  const fieldLabel = t.forms.focusLabel[section];
+  const selectedOption = selectedIndex !== null ? (options[selectedIndex] ?? '') : '';
   const triggerRef = useRef<HTMLButtonElement>(null);
   const optionsRef = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -27,9 +29,7 @@ export default function InquiryFormView({ section }: InquiryFormViewProps) {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setNotice(
-      'Đây là biểu mẫu xem trước; thông tin chưa được gửi đi vì website chưa kết nối hệ thống nhận dữ liệu.'
-    );
+    setSubmitted(true);
   };
 
   const focusOption = (index: number) => {
@@ -53,16 +53,16 @@ export default function InquiryFormView({ section }: InquiryFormViewProps) {
   };
 
   return (
-    <section className="route-form-page">
-      <span>VĨNH TIẾN · {section.toUpperCase()}</span>
-      <h1>{section === 'contact' ? 'Let’s talk.' : 'Work with us.'}</h1>
+    <section className="route-form-page" data-locale={locale}>
+      <span>{t.forms.kicker(section)}</span>
+      <h1>{t.forms.heading[section]}</h1>
       <form onSubmit={handleSubmit}>
         <label>
-          Tên
+          {t.forms.name}
           <input name="name" autoComplete="name" required />
         </label>
         <label>
-          Email
+          {t.forms.email}
           <input name="email" type="email" autoComplete="email" required />
         </label>
         <div className="route-select-field">
@@ -80,21 +80,21 @@ export default function InquiryFormView({ section }: InquiryFormViewProps) {
               requestAnimationFrame(() => focusOption(event.key === 'ArrowDown' ? 0 : options.length - 1));
             }}
           >
-            <span>{selectedOption || `Chọn ${fieldLabel.toLowerCase()}`}</span>
+            <span>{selectedOption || t.forms.focusPlaceholder[section]}</span>
             <i aria-hidden="true">{dropdownOpen ? '−' : '+'}</i>
           </button>
           {dropdownOpen && (
             <ul role="listbox" aria-label={fieldLabel}>
               {options.map((opt, index) => (
-                <li key={opt}>
+                <li key={index}>
                   <button
                     type="button"
                     role="option"
                     ref={(element) => { optionsRef.current[index] = element; }}
-                    aria-selected={selectedOption === opt}
+                    aria-selected={selectedIndex === index}
                     onKeyDown={(event) => handleOptionKeyDown(event, index)}
                     onClick={() => {
-                      setSelectedOption(opt);
+                      setSelectedIndex(index);
                       setDropdownOpen(false);
                       triggerRef.current?.focus();
                     }}
@@ -109,16 +109,16 @@ export default function InquiryFormView({ section }: InquiryFormViewProps) {
         </div>
         {section === 'careers' && (
           <label>
-            Liên kết Portfolio / CV
+            {t.forms.portfolio}
             <input name="portfolio" type="url" placeholder="https://..." />
           </label>
         )}
         <label>
-          Lời nhắn
+          {t.forms.message}
           <textarea name="message" rows={4} required />
         </label>
-        <button type="submit">GỬI LỜI NHẮN ↗</button>
-        {notice && <p role="status">{notice}</p>}
+        <button type="submit">{t.forms.submit}</button>
+        {submitted && <p role="status">{t.forms.previewNotice}</p>}
       </form>
     </section>
   );

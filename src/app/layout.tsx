@@ -8,6 +8,7 @@ import './styles/filmstrip-viewer.css';
 import './styles/objects-page.css';
 import 'lenis/dist/lenis.css';
 import GlobalCursor from '@/core/interaction/GlobalCursor';
+import { I18nProvider } from '@/core/i18n/I18nProvider';
 import SiteHeader from '@/features/navigation/components/SiteHeader';
 
 export const metadata = {
@@ -26,10 +27,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
-        <span className="site-grain" aria-hidden="true" />
-        <GlobalCursor />
-        <SiteHeader />
-        {children}
+        <I18nProvider>
+          <span className="site-grain" aria-hidden="true" />
+          <GlobalCursor />
+          <SiteHeader />
+          {children}
+        </I18nProvider>
       </body>
     </html>
   );

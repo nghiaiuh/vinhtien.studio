@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import gsap from 'gsap';
+import Lenis from 'lenis';
 import {
   consumeObjectsEntrySnapshot,
   type ObjectsCategoryId,
@@ -19,8 +20,9 @@ import {
   formatBoxTransform,
   formatInnerTransform,
 } from '@/core/interaction/cover-morph';
+import { useI18n } from '@/core/i18n/I18nProvider';
 import { useReducedMotion } from '@/core/interaction/useReducedMotion';
-import FilmstripOverlay from '@/features/detail/components/FilmstripOverlay';
+import ObjectsGalleryGrid from '@/features/objects/components/ObjectsGalleryGrid';
 import {
   getObjectsCategoryIndex,
   OBJECTS_CATEGORIES,
@@ -200,27 +202,46 @@ type SpringState = {
   snapping: boolean;
 };
 
-export default function ObjectsExperience() {
+export type ObjectsExperienceProps = {
+  initialCategoryId?: ObjectsCategoryId;
+};
+
+export default function ObjectsExperience({ initialCategoryId }: ObjectsExperienceProps = {}) {
   const reduceMotion = useReducedMotion();
+  const { t } = useI18n();
   const reduceMotionRef = useRef(reduceMotion);
   reduceMotionRef.current = reduceMotion;
 
-  const [entrySnap] = useState(() => consumeObjectsEntrySnapshot());
-  const initialStartIndex = entrySnap ? getObjectsCategoryIndex(entrySnap.categoryId) : 0;
+  const [entrySnap] = useState(() => (initialCategoryId ? null : consumeObjectsEntrySnapshot()));
+  const initialStartIndex = initialCategoryId
+    ? getObjectsCategoryIndex(initialCategoryId)
+    : entrySnap
+      ? getObjectsCategoryIndex(entrySnap.categoryId)
+      : 0;
 
   const [activeIndex, setActiveIndex] = useState(initialStartIndex);
+  const [leftIndex, setLeftIndex] = useState(initialStartIndex);
+  const [leftTextPhase, setLeftTextPhase] = useState<'idle' | 'outro' | 'intro'>('idle');
+  const leftTextPhaseRef = useRef<'idle' | 'outro' | 'intro'>('idle');
+  leftTextPhaseRef.current = leftTextPhase;
   const [heroOverrides] = useState<Partial<Record<ObjectsCategoryId, string>>>(() =>
     entrySnap ? { [entrySnap.categoryId]: entrySnap.imageSrc } : {}
   );
-  const [introReady, setIntroReady] = useState(false);
-  const [leftRevealed, setLeftRevealed] = useState(false);
-  const [wipeDone, setWipeDone] = useState(false);
+  const [introReady, setIntroReady] = useState(Boolean(initialCategoryId));
+  const [leftRevealed, setLeftRevealed] = useState(Boolean(initialCategoryId));
+  const [wipeDone, setWipeDone] = useState(Boolean(initialCategoryId));
   const [isFlippingUi, setIsFlippingUi] = useState(Boolean(entrySnap));
-  const [viewerOpen, setViewerOpen] = useState(false);
-  const [exitingViewer, setExitingViewer] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(Boolean(initialCategoryId));
+  const [galleryExiting, setGalleryExiting] = useState(false);
+  const [activeSubId, setActiveSubId] = useState('all');
 
   const rootRef = useRef<HTMLElement>(null);
   const rightPanelRef = useRef<HTMLDivElement>(null);
+  const galleryScrollRef = useRef<HTMLDivElement>(null);
+  const galleryContentRef = useRef<HTMLDivElement>(null);
+  const galleryLenisRef = useRef<Lenis | null>(null);
+  const galleryExitTimerRef = useRef<number | null>(null);
+  const closeCollectionRef = useRef<() => void>(() => {});
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
   const slideInRefs = useRef<(HTMLDivElement | null)[]>([]);
   const slideImgRefs = useRef<(HTMLImageElement | null)[]>([]);
@@ -229,7 +250,6 @@ export default function ObjectsExperience() {
   const catItemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const nameItemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const tickRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const detailOriginRef = useRef<HTMLElement | null>(null);
   const isCompactRef = useRef(false);
   const wakeTickerRef = useRef<(() => void) | null>(null);
   const sortedItemsRef = useRef(
@@ -251,18 +271,18 @@ export default function ObjectsExperience() {
   const snapTimerRef = useRef<number | null>(null);
 
   // Intro-only choreography refs (Home FLIP -> compact vertical stack -> fullwidth expand)
-  const introSequenceActiveRef = useRef(true);
-  const introRevealedRef = useRef(false);
-  const expandClockRef = useRef(0);
-  const expandProgressRef = useRef(0);
+  const introSequenceActiveRef = useRef(!initialCategoryId);
+  const introRevealedRef = useRef(Boolean(initialCategoryId));
+  const expandClockRef = useRef(initialCategoryId ? 1 : 0);
+  const expandProgressRef = useRef(initialCategoryId ? 1 : 0);
   const flipStateRef = useRef<FlipFlightState | null>(null);
-  const neighborRevealRef = useRef(0);
-  const neighborClockRef = useRef(0);
+  const neighborRevealRef = useRef(initialCategoryId ? 1 : 0);
+  const neighborClockRef = useRef(initialCategoryId ? 1 : 0);
   const expandDelayUntilRef = useRef(0);
   const introHeroMetaRef = useRef<{ index: number; natW: number; natH: number } | null>(null);
 
   const lastActiveIdxRef = useRef(initialStartIndex);
-  const leftRevealedRef = useRef(false);
+  const leftRevealedRef = useRef(Boolean(initialCategoryId));
   const panelSizeRef = useRef({ w: 823, h: 884, cx: 1020, cy: 450 });
   const pointerStateRef = useRef<{
     id: number;
@@ -273,10 +293,76 @@ export default function ObjectsExperience() {
     moved: boolean;
   } | null>(null);
   const suppressClickRef = useRef(false);
-  const modalOpenRef = useRef(false);
-  modalOpenRef.current = viewerOpen;
+  const galleryModeRef = useRef(false);
+  galleryModeRef.current = galleryOpen;
 
   const activeCategory = OBJECTS_CATEGORIES[activeIndex] ?? OBJECTS_CATEGORIES[0];
+  const leftCategory = OBJECTS_CATEGORIES[leftIndex] ?? activeCategory;
+  const activeCatMsg = t.objects.categories[activeCategory.id];
+  const leftCatMsg = t.objects.categories[leftCategory.id];
+  const activeSubcategory =
+    activeCategory.subcategories.find((sub) => sub.id === activeSubId) ??
+    activeCategory.subcategories[0];
+
+  useEffect(() => {
+    const titleLabel = galleryOpen ? activeCatMsg.title : t.meta.pageTitles.objects;
+    document.title = `${titleLabel} — ${t.meta.routeSuffix}`;
+  }, [activeCatMsg.title, galleryOpen, t.meta.pageTitles.objects, t.meta.routeSuffix]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('is-objects-gallery-open', galleryOpen && !galleryExiting);
+    return () => {
+      root.classList.remove('is-objects-gallery-open');
+    };
+  }, [galleryOpen, galleryExiting]);
+
+  // Scoped Lenis smooth scroll for the /objects/<category> right-panel gallery
+  useEffect(() => {
+    if (!galleryOpen || reduceMotion) return;
+    const wrapper = galleryScrollRef.current;
+    const content = galleryContentRef.current;
+    if (!wrapper || !content) return;
+
+    const lenis = new Lenis({
+      wrapper,
+      content,
+      autoRaf: false,
+      smoothWheel: true,
+      lerp: 0.09,
+      wheelMultiplier: 0.9,
+      overscroll: false,
+    });
+    galleryLenisRef.current = lenis;
+
+    const tick = (time: number) => lenis.raf(time * 1000);
+    gsap.ticker.add(tick);
+
+    return () => {
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+      if (galleryLenisRef.current === lenis) {
+        galleryLenisRef.current = null;
+      }
+    };
+  }, [galleryOpen, reduceMotion]);
+
+  // Keep Lenis scroll limits synced after subcategory switches or grid height changes
+  useEffect(() => {
+    if (!galleryOpen) return;
+    const raf = window.requestAnimationFrame(() => {
+      galleryLenisRef.current?.resize();
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [galleryOpen, activeSubId, activeCategory.id]);
+
+  useEffect(() => {
+    return () => {
+      if (galleryExitTimerRef.current !== null) {
+        window.clearTimeout(galleryExitTimerRef.current);
+      }
+    };
+  }, []);
 
   const resolvedImages = useMemo(
     () =>
@@ -300,7 +386,7 @@ export default function ObjectsExperience() {
     if (!leftRevealed || wipeDone) return;
     const timer = window.setTimeout(() => {
       setWipeDone(true);
-    }, 1900);
+    }, 1400);
     return () => window.clearTimeout(timer);
   }, [leftRevealed, wipeDone]);
 
@@ -533,10 +619,10 @@ export default function ObjectsExperience() {
       const anchorY =
         nextItem && items[anchorIdx].d <= 0
           ? lerp(
-              items[anchorIdx].y,
-              nextItem.y,
-              -items[anchorIdx].d / (nextItem.d - items[anchorIdx].d)
-            )
+            items[anchorIdx].y,
+            nextItem.y,
+            -items[anchorIdx].d / (nextItem.d - items[anchorIdx].d)
+          )
           : items[anchorIdx].y - items[anchorIdx].d * pitch;
 
       // Exact quynh.moe overlay fade: rich dark scrim at rest (r=0), clears while scrolling (r=1)
@@ -638,6 +724,38 @@ export default function ObjectsExperience() {
     }
   }, []);
 
+  const measureGalleryTitleOffset = useCallback(() => {
+    const rootEl = rootRef.current;
+    if (!rootEl) return;
+    const panelEl = rootEl.querySelector<HTMLElement>('.objects-panel-left');
+    const titleEl = rootEl.querySelector<HTMLElement>('.objects-left-title');
+    const metaEl = rootEl.querySelector<HTMLElement>('.objects-left-meta');
+    if (!panelEl || !titleEl) return;
+    const prevTransition = titleEl.style.transition;
+    const prevTransform = titleEl.style.transform;
+    titleEl.style.transition = 'none';
+    titleEl.style.transform = 'none';
+    const panelRect = panelEl.getBoundingClientRect();
+    const titleRect = titleEl.getBoundingClientRect();
+    titleEl.style.transform = prevTransform;
+    titleEl.style.transition = prevTransition;
+    const targetTop = clamp(window.innerHeight * 0.18, 120, 176);
+    const restTop = Math.round(titleRect.top - panelRect.top);
+    const shiftY = Math.round(targetTop - restTop);
+    rootEl.style.setProperty('--title-rest-top', `${restTop}px`);
+    rootEl.style.setProperty('--title-shift-y', `${shiftY}px`);
+    rootEl.style.setProperty(
+      '--subcat-top',
+      `${Math.round(targetTop + titleRect.height * 0.84 + 26)}px`
+    );
+    if (metaEl) {
+      const metaW = Math.round(metaEl.getBoundingClientRect().width);
+      if (metaW > 0) {
+        rootEl.style.setProperty('--meta-locked-w', `${metaW}px`);
+      }
+    }
+  }, []);
+
   // Synchronously position the single Home image at sourceRect BEFORE browser first paint
   useLayoutEffect(() => {
     const panel = rightPanelRef.current;
@@ -651,6 +769,28 @@ export default function ObjectsExperience() {
           cy: r.top + r.height * 0.5,
         };
       }
+    }
+
+    // Direct visit / reload of /objects/<category>: boot straight into Gallery mode
+    if (initialCategoryId) {
+      flipStateRef.current = null;
+      introHeroMetaRef.current = null;
+      introSequenceActiveRef.current = false;
+      introRevealedRef.current = true;
+      leftRevealedRef.current = true;
+      expandClockRef.current = 1;
+      expandProgressRef.current = 1;
+      neighborClockRef.current = 1;
+      neighborRevealRef.current = 1;
+      setIsFlippingUi(false);
+      setIntroReady(true);
+      setLeftRevealed(true);
+      setWipeDone(true);
+      setGalleryOpen(true);
+      setGalleryExiting(false);
+      applyFrameToDom();
+      measureGalleryTitleOffset();
+      return;
     }
 
     const snap = entrySnap;
@@ -740,7 +880,7 @@ export default function ObjectsExperience() {
     wakeTickerRef.current = wakeTicker;
 
     const tick = (_time: number, deltaMs: number) => {
-      if (document.hidden || modalOpenRef.current) return;
+      if (document.hidden || galleryModeRef.current) return;
       const dt = Math.min(Math.max(deltaMs, 1), 50) / 1000;
       const now = performance.now();
 
@@ -780,6 +920,10 @@ export default function ObjectsExperience() {
         }
 
         if (now >= expandDelayUntilRef.current) {
+          if (!leftRevealedRef.current) {
+            leftRevealedRef.current = true;
+            setLeftRevealed(true);
+          }
           const expandDur = reduceMotionRef.current ? 0.44 : 1.18;
           expandClockRef.current = Math.min(1, expandClockRef.current + dt / expandDur);
           expandProgressRef.current = easeAwwwardsExpand(expandClockRef.current);
@@ -788,10 +932,6 @@ export default function ObjectsExperience() {
             if (introHeroMetaRef.current) {
               clearUncroppedImgStyle(slideImgRefs.current[introHeroMetaRef.current.index]);
               introHeroMetaRef.current = null;
-            }
-            if (!leftRevealedRef.current) {
-              leftRevealedRef.current = true;
-              setLeftRevealed(true);
             }
             prevPosRef.current = springRef.current.pos;
           }
@@ -837,21 +977,33 @@ export default function ObjectsExperience() {
 
         if (want !== retreatRef.current.want) {
           retreatRef.current.want = want;
+          if (want) {
+            // Keep old leftIndex mounted so the full 0.92s RTL outro finishes uninterrupted
+            if (leftTextPhaseRef.current !== 'outro') {
+              leftTextPhaseRef.current = 'outro';
+              setLeftTextPhase('outro');
+            }
+          } else {
+            // Atomically swap leftIndex and switch to LTR intro in a single React commit (zero flash)
+            leftTextPhaseRef.current = 'intro';
+            setLeftIndex(lastActiveIdxRef.current);
+            setLeftTextPhase('intro');
+          }
           gsap.to(
             retreatRef.current,
             want
               ? {
-                  r: 1,
-                  duration: RETREAT_IN_DUR,
-                  ease: 'power3.out',
-                  overwrite: true,
-                }
+                r: 1,
+                duration: RETREAT_IN_DUR,
+                ease: 'power3.out',
+                overwrite: true,
+              }
               : {
-                  r: 0,
-                  duration: RETREAT_OUT_DUR,
-                  ease: 'power3.inOut',
-                  overwrite: true,
-                }
+                r: 0,
+                duration: RETREAT_OUT_DUR,
+                ease: 'power3.inOut',
+                overwrite: true,
+              }
           );
         }
         retreatSettled =
@@ -862,12 +1014,19 @@ export default function ObjectsExperience() {
         prevPosRef.current = sp.pos;
         retreatRef.current.r = 0;
         retreatRef.current.want = 0;
+        if (leftTextPhaseRef.current === 'outro') {
+          leftTextPhaseRef.current = 'intro';
+          setLeftIndex(lastActiveIdxRef.current);
+          setLeftTextPhase('intro');
+        }
       }
 
       const nearest = wrapPos(Math.round(sp.pos), CATEGORY_COUNT);
       if (nearest !== lastActiveIdxRef.current) {
         lastActiveIdxRef.current = nearest;
-        if (leftRevealedRef.current) setWipeDone(true);
+        if (leftRevealedRef.current) {
+          setWipeDone(true);
+        }
         setActiveIndex(nearest);
       }
 
@@ -876,6 +1035,11 @@ export default function ObjectsExperience() {
       // Sleep cleanly when completely idle (0% background CPU on /objects)
       if (springSettled && retreatSettled && snapTimerRef.current === null) {
         retreatRef.current.r = 0;
+        if (leftTextPhaseRef.current === 'outro') {
+          leftTextPhaseRef.current = 'intro';
+          setLeftIndex(lastActiveIdxRef.current);
+          setLeftTextPhase('intro');
+        }
         stopTicker();
       }
     };
@@ -957,7 +1121,7 @@ export default function ObjectsExperience() {
   // Exact quynh.moe wheel detection (notched mouse wheel snaps 1 step; smooth trackpad tracks continuously)
   useEffect(() => {
     const onWheel = (event: WheelEvent) => {
-      if (modalOpenRef.current || flipStateRef.current) return;
+      if (galleryModeRef.current || flipStateRef.current) return;
       event.preventDefault();
       const deltaY = event.deltaMode === 1 ? event.deltaY * 40 : event.deltaY;
       if (Math.abs(deltaY) < 0.1) return;
@@ -972,8 +1136,13 @@ export default function ObjectsExperience() {
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && galleryModeRef.current) {
+        event.preventDefault();
+        closeCollectionRef.current();
+        return;
+      }
       if (
-        modalOpenRef.current ||
+        galleryModeRef.current ||
         flipStateRef.current ||
         event.altKey ||
         event.ctrlKey ||
@@ -1003,7 +1172,7 @@ export default function ObjectsExperience() {
 
   // Exact quynh.moe touch/pen pointer drag with release velocity inertia
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'mouse' || modalOpenRef.current || flipStateRef.current) return;
+    if (event.pointerType === 'mouse' || galleryModeRef.current || flipStateRef.current) return;
     pointerStateRef.current = {
       id: event.pointerId,
       y0: event.clientY,
@@ -1017,7 +1186,7 @@ export default function ObjectsExperience() {
   useEffect(() => {
     const onPointerMove = (event: PointerEvent) => {
       const p = pointerStateRef.current;
-      if (!p || event.pointerId !== p.id || modalOpenRef.current || flipStateRef.current) return;
+      if (!p || event.pointerId !== p.id || galleryModeRef.current || flipStateRef.current) return;
       const now = performance.now();
       const dy = p.y - event.clientY;
       if (!p.moved && Math.abs(event.clientY - p.y0) > 8) {
@@ -1061,41 +1230,122 @@ export default function ObjectsExperience() {
     };
   }, [scrollByDelta]);
 
-  const handleOpenCollection = useCallback((origin: HTMLElement) => {
-    if (
-      suppressClickRef.current ||
-      flipStateRef.current ||
-      retreatRef.current.r > 0.05 ||
-      Math.abs(springRef.current.target - springRef.current.pos) > 0.02
-    ) {
-      return;
+  const openGalleryForCurrentCategory = useCallback(
+    (pushUrl: boolean) => {
+      if (
+        galleryModeRef.current ||
+        suppressClickRef.current ||
+        flipStateRef.current ||
+        retreatRef.current.r > 0.05 ||
+        Math.abs(springRef.current.target - springRef.current.pos) > 0.02
+      ) {
+        return;
+      }
+      if (galleryExitTimerRef.current !== null) {
+        window.clearTimeout(galleryExitTimerRef.current);
+        galleryExitTimerRef.current = null;
+      }
+      measureGalleryTitleOffset();
+      setActiveSubId('all');
+      if (galleryScrollRef.current) {
+        galleryScrollRef.current.scrollTop = 0;
+      }
+      setGalleryExiting(false);
+      setGalleryOpen(true);
+      if (pushUrl) {
+        const slug = OBJECTS_CATEGORIES[lastActiveIdxRef.current]?.id;
+        if (slug) {
+          const nextPath = `/objects/${slug}`;
+          if (window.location.pathname !== nextPath) {
+            window.history.pushState({ objectsGallery: slug }, '', nextPath);
+          }
+        }
+      }
+    },
+    [measureGalleryTitleOffset]
+  );
+
+  const handleOpenCollection = useCallback(() => {
+    openGalleryForCurrentCategory(true);
+  }, [openGalleryForCurrentCategory]);
+
+  const closeGallery = useCallback((pushUrl: boolean) => {
+    if (!galleryModeRef.current) return;
+    if (galleryExitTimerRef.current !== null) {
+      window.clearTimeout(galleryExitTimerRef.current);
     }
-    detailOriginRef.current = origin;
-    setExitingViewer(false);
-    setViewerOpen(true);
+    if (pushUrl && window.location.pathname !== '/objects') {
+      window.history.pushState(null, '', '/objects');
+    }
+    setGalleryExiting(true);
+    const delay = reduceMotionRef.current ? 150 : 940;
+    galleryExitTimerRef.current = window.setTimeout(() => {
+      galleryExitTimerRef.current = null;
+      setGalleryOpen(false);
+      setGalleryExiting(false);
+      setActiveSubId('all');
+      wakeTickerRef.current?.();
+    }, delay);
   }, []);
 
   const handleCloseCollection = useCallback(() => {
-    setExitingViewer(true);
-    window.setTimeout(() => {
-      setViewerOpen(false);
-      setExitingViewer(false);
-    }, 360);
+    closeGallery(true);
+  }, [closeGallery]);
+  closeCollectionRef.current = handleCloseCollection;
+
+  // Keep browser Back / Forward synced seamlessly with Gallery morph transitions
+  useEffect(() => {
+    const onPopState = () => {
+      const path = window.location.pathname.replace(/\/+$/, '');
+      if (path === '/objects') {
+        if (galleryModeRef.current) {
+          closeGallery(false);
+        }
+        return;
+      }
+      const match = path.match(/^\/objects\/([^/]+)$/);
+      if (match) {
+        const slug = match[1] as ObjectsCategoryId;
+        const idx = OBJECTS_CATEGORIES.findIndex((cat) => cat.id === slug);
+        if (idx >= 0) {
+          springRef.current = { pos: idx, target: idx, vel: 0, snapping: false };
+          prevPosRef.current = idx;
+          lastActiveIdxRef.current = idx;
+          setActiveIndex(idx);
+          setLeftIndex(idx);
+          applyFrameToDom();
+          if (!galleryModeRef.current) {
+            window.requestAnimationFrame(() => openGalleryForCurrentCategory(false));
+          }
+        }
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [applyFrameToDom, closeGallery, openGalleryForCurrentCategory]);
+
+  const handleSelectSubcategory = useCallback((subId: string) => {
+    setActiveSubId(subId);
+    if (galleryLenisRef.current) {
+      galleryLenisRef.current.scrollTo(0, { duration: 0.65 });
+    } else if (galleryScrollRef.current) {
+      galleryScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }, []);
 
   return (
     <main
       ref={rootRef}
-      className={`objects-page${introReady ? ' is-ready' : ''}${leftRevealed ? ' is-left-revealed' : ''}${wipeDone ? ' is-wipe-done' : ''}${isFlippingUi ? ' is-flipping' : ''}`}
+      className={`objects-page${introReady ? ' is-ready' : ''}${leftRevealed ? ' is-left-revealed' : ''}${wipeDone ? ' is-wipe-done' : ''}${leftTextPhase !== 'idle' ? ' is-scroll-switched' : ''}${leftTextPhase === 'outro' ? ' is-text-outro' : ''}${leftTextPhase === 'intro' ? ' is-text-settling' : ''}${isFlippingUi ? ' is-flipping' : ''}${galleryOpen ? ' is-gallery-mounted' : ''}${galleryOpen && !galleryExiting ? ' is-gallery-open' : ''}${galleryExiting ? ' is-gallery-exiting' : ''}`}
     >
       <div className="objects-panels">
-        {/* Left Panel (703fr): Editorial sheet cloned from quynh.moe/work/travala-travel */}
-        <aside className="objects-panel-left" aria-label="Thông tin danh mục Objects">
-          <div key={activeCategory.id} className="objects-left-body">
+        {/* Left Panel: morphs smoothly from 41.85% showcase to fixed 36% gallery panel */}
+        <aside className="objects-panel-left" aria-label={t.objects.infoAria}>
+          <div key={leftCategory.id} className="objects-left-body">
             <h1 className="objects-left-title">
               <span className="objects-reveal">
                 <span className="objects-reveal-in" style={{ '--i': 0 } as React.CSSProperties}>
-                  {activeCategory.title}
+                  {leftCatMsg.title}
                 </span>
               </span>
             </h1>
@@ -1105,14 +1355,14 @@ export default function ObjectsExperience() {
                 <dt className="objects-left-label">
                   <span className="objects-reveal">
                     <span className="objects-reveal-in" style={{ '--i': 1 } as React.CSSProperties}>
-                      Thông tin
+                      {t.objects.labels.info}
                     </span>
                   </span>
                 </dt>
                 <dd className="objects-left-value">
                   <span className="objects-reveal objects-reveal--block">
                     <span className="objects-reveal-in" style={{ '--i': 2 } as React.CSSProperties}>
-                      {activeCategory.description}
+                      {leftCatMsg.description}
                     </span>
                   </span>
                 </dd>
@@ -1123,14 +1373,14 @@ export default function ObjectsExperience() {
                 <dt className="objects-left-label">
                   <span className="objects-reveal">
                     <span className="objects-reveal-in" style={{ '--i': 3 } as React.CSSProperties}>
-                      Danh mục
+                      {t.objects.labels.category}
                     </span>
                   </span>
                 </dt>
                 <dd className="objects-left-value">
                   <span className="objects-reveal">
                     <span className="objects-reveal-in" style={{ '--i': 3 } as React.CSSProperties}>
-                      {activeCategory.subtitle}
+                      {leftCatMsg.subtitle}
                     </span>
                   </span>
                 </dd>
@@ -1141,14 +1391,14 @@ export default function ObjectsExperience() {
                 <dt className="objects-left-label">
                   <span className="objects-reveal">
                     <span className="objects-reveal-in" style={{ '--i': 4 } as React.CSSProperties}>
-                      Chất liệu
+                      {t.objects.labels.material}
                     </span>
                   </span>
                 </dt>
                 <dd className="objects-left-value">
                   <span className="objects-reveal">
                     <span className="objects-reveal-in" style={{ '--i': 4 } as React.CSSProperties}>
-                      {activeCategory.material}
+                      {leftCatMsg.material}
                     </span>
                   </span>
                 </dd>
@@ -1159,14 +1409,14 @@ export default function ObjectsExperience() {
                 <dt className="objects-left-label">
                   <span className="objects-reveal">
                     <span className="objects-reveal-in" style={{ '--i': 5 } as React.CSSProperties}>
-                      Số lượng
+                      {t.objects.labels.count}
                     </span>
                   </span>
                 </dt>
                 <dd className="objects-left-value">
                   <span className="objects-reveal">
                     <span className="objects-reveal-in" style={{ '--i': 5 } as React.CSSProperties}>
-                      {String(activeCategory.workCount).padStart(2, '0')} tác phẩm
+                      {t.objects.workCount(leftCategory.workCount)}
                     </span>
                   </span>
                 </dd>
@@ -1177,31 +1427,133 @@ export default function ObjectsExperience() {
                 <dt className="objects-left-label">
                   <span className="objects-reveal">
                     <span className="objects-reveal-in" style={{ '--i': 6 } as React.CSSProperties}>
-                      Ứng dụng
+                      {t.objects.labels.application}
                     </span>
                   </span>
                 </dt>
                 <dd className="objects-left-value">
                   <span className="objects-reveal">
                     <span className="objects-reveal-in" style={{ '--i': 6 } as React.CSSProperties}>
-                      {activeCategory.application}
+                      {leftCatMsg.application}
                     </span>
                   </span>
                 </dd>
               </div>
             </dl>
           </div>
+
+          {/* Gallery Mode controls inside fixed 36% Left Panel */}
+          {galleryOpen && (
+            <div className="objects-gallery-left-ui">
+              <nav
+                className="objects-subcat-list"
+                aria-label={t.objects.subcatAria(activeCatMsg.title)}
+              >
+                {activeCategory.subcategories.map((sub, idx) => {
+                  const isActive = sub.id === activeSubcategory.id;
+                  const previews = sub.images.slice(0, 2);
+                  const subMsg = activeCatMsg.subcategories[sub.id];
+                  const subLabel = subMsg?.label ?? sub.label;
+                  const subTag = subMsg?.tag ?? sub.tag;
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      className={`objects-subcat-btn${isActive ? ' is-active' : ''}`}
+                      style={{ '--si': idx } as React.CSSProperties}
+                      onClick={() => handleSelectSubcategory(sub.id)}
+                      aria-pressed={isActive}
+                    >
+                      <span className="objects-subcat-idx">
+                        [{String(idx + 1).padStart(2, '0')}]
+                      </span>
+                      <span className="objects-subcat-label" aria-label={subLabel}>
+                        <span aria-hidden="true">
+                          {Array.from(subLabel).map((ch, k) => (
+                            <span
+                              key={`${sub.id}-c-${k}`}
+                              className="objects-subcat-char"
+                              style={{ '--k': k } as React.CSSProperties}
+                            >
+                              {ch === ' ' ? '\u00A0' : ch}
+                            </span>
+                          ))}
+                        </span>
+                      </span>
+                      <span className="objects-subcat-tag">[{subTag}]</span>
+                      {previews.length > 0 && (
+                        <span className="objects-subcat-previews" aria-hidden="true">
+                          {previews.map((src, pIdx) => (
+                            <span
+                              key={`${sub.id}-pv-${pIdx}`}
+                              className="objects-subcat-thumb"
+                              style={{ '--pi': pIdx } as React.CSSProperties}
+                            >
+                              <span className="objects-subcat-curtain">
+                                <img src={src} alt="" loading="lazy" draggable={false} />
+                              </span>
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <div className="objects-gallery-footer">
+                <div
+                  className="objects-gallery-counter"
+                  aria-label={t.objects.collectionCountAria(activeSubcategory.images.length)}
+                >
+                  <span key={`${activeCategory.id}-${activeSubcategory.id}`} className="objects-gallery-counter__in">
+                    {String(activeSubcategory.images.length).padStart(2, '0')}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
         </aside>
 
-        {/* Right Panel (977fr): Single-Image Intro FLIP + exact quynh.moe spring scroll engine */}
+        {/* Right Panel: Showcase retracts via bottom->top mask reveal to expose 3-column Gallery */}
         <section
           ref={rightPanelRef}
           className="objects-panel-right"
-          aria-label="Trình diễn danh mục Objects"
-          data-cursor-expand="Xem bộ sưu tập"
+          aria-label={
+            galleryOpen ? t.objects.galleryAria(activeCatMsg.title) : t.objects.showcaseAria
+          }
+          data-cursor-expand={galleryOpen ? undefined : t.objects.exploreCursor}
           onPointerDown={handlePointerDown}
-          onClick={(event) => handleOpenCollection(event.currentTarget)}
+          onClick={galleryOpen ? undefined : handleOpenCollection}
         >
+          {/* Underlying 3-column Gallery Grid (vertical scroll only) */}
+          {galleryOpen && (
+            <>
+              <div ref={galleryScrollRef} className="objects-gallery-scroll">
+                <div ref={galleryContentRef} className="objects-gallery-content">
+                  <ObjectsGalleryGrid
+                    images={activeSubcategory.images}
+                    categoryTitle={activeCatMsg.title}
+                    ariaLabel={t.objects.galleryAria(activeCatMsg.title)}
+                    subcategoryKey={`${activeCategory.id}-${activeSubcategory.id}`}
+                    active={!galleryExiting}
+                    scrollRootRef={galleryScrollRef}
+                  />
+                </div>
+              </div>
+              <button
+                type="button"
+                className="objects-gallery-close"
+                aria-label={t.objects.closeGalleryAria}
+                onClick={handleCloseCollection}
+              >
+                <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                  <path d="M3 3L13 13M13 3L3 13" />
+                </svg>
+              </button>
+            </>
+          )}
+
           <div className="objects-ws">
             <div className="objects-ws-slides">
               {OBJECTS_CATEGORIES.map((cat, idx) => (
@@ -1224,7 +1576,7 @@ export default function ObjectsExperience() {
                         slideImgRefs.current[idx] = el;
                       }}
                       src={resolvedImages[idx]}
-                      alt={cat.title}
+                      alt={t.objects.categories[cat.id].title}
                       loading="eager"
                       decoding={idx === initialStartIndex ? 'sync' : 'async'}
                       draggable={false}
@@ -1257,7 +1609,7 @@ export default function ObjectsExperience() {
                     }}
                     className="objects-ws-item"
                   >
-                    {cat.subtitle}
+                    {t.objects.categories[cat.id].title}
                   </div>
                 ))}
               </div>
@@ -1283,30 +1635,20 @@ export default function ObjectsExperience() {
                     }}
                     className="objects-ws-item"
                   >
-                    {cat.title}
+                    {t.objects.categories[cat.id].subtitle}
                   </div>
                 ))}
               </div>
 
               <div className="objects-ws-slot objects-ws-count">
                 <span key={`cnt-${activeCategory.workCount}`} className="objects-slot-flip">
-                  {String(activeCategory.workCount).padStart(2, '0')} WORKS
+                  {String(activeCategory.workCount).padStart(2, '0')} {t.objects.worksSuffix}
                 </span>
               </div>
             </div>
           </div>
         </section>
       </div>
-
-      {viewerOpen && (
-        <FilmstripOverlay
-          exhibit={activeCategory.collectionExhibit}
-          initialImageSrc={resolvedImages[activeIndex]}
-          exiting={exitingViewer}
-          onRequestClose={handleCloseCollection}
-          returnFocusRef={detailOriginRef}
-        />
-      )}
     </main>
   );
 }

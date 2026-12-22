@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import gsap from 'gsap';
+import { useI18n } from '@/core/i18n/I18nProvider';
 import {
   exhibits,
   type Exhibit,
@@ -33,16 +34,28 @@ export default function FilmstripOverlay({
   returnFocusRef,
 }: FilmstripOverlayProps) {
   const reduceMotion = useReducedMotion();
+  const { t } = useI18n();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const focusSurfaceRef = useRef<HTMLDivElement>(null);
   const wipeStateRef = useRef({ fade: 0 });
   const gestureRef = useRef<(CarouselTapGesture & { pointerId: number; lastX: number; lastY: number }) | null>(null);
 
+  const [entered, setEntered] = useState(false);
   const [paused, setPaused] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [focused, setFocused] = useState(false);
   const [centeredIndex, setCenteredIndex] = useState(0);
+
+  // Trigger CSS transition open on the next painted frame so mount transitions never skip.
+  useEffect(() => {
+    if (reduceMotion) {
+      setEntered(true);
+      return;
+    }
+    const raf = window.requestAnimationFrame(() => setEntered(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, [reduceMotion]);
 
   const slides = useMemo(() => buildFilmstripSlides(exhibit), [exhibit]);
   const initialIndex = useMemo(() => {
@@ -92,7 +105,7 @@ export default function FilmstripOverlay({
     rendererRef.current?.setReducedMotion(reduceMotion);
   }, [reduceMotion, rendererRef]);
 
-  // Animate diagonal wipe reveal on mount and reverse wipe-out when closing.
+  // Animate symmetrical center-outward aperture reveal on mount and reverse fold when closing.
   useEffect(() => {
     const renderer = rendererRef.current;
     const state = wipeStateRef.current;
@@ -107,8 +120,8 @@ export default function FilmstripOverlay({
     if (exiting) {
       gsap.to(state, {
         fade: 0,
-        duration: 0.42,
-        ease: 'power2.in',
+        duration: 0.68,
+        ease: 'power3.inOut',
         onUpdate: () => renderer?.setFade(state.fade),
       });
       return;
@@ -118,9 +131,9 @@ export default function FilmstripOverlay({
     renderer?.setFade(0);
     gsap.to(state, {
       fade: 1,
-      duration: 1.18,
-      delay: 0.08,
-      ease: 'power2.out',
+      duration: 1.65,
+      delay: 0.12,
+      ease: 'power3.inOut',
       onUpdate: () => renderer?.setFade(state.fade),
     });
 
@@ -229,20 +242,20 @@ export default function FilmstripOverlay({
 
   const isReferenceSlide = Boolean(activeCaptionExhibit.referenceImages?.includes(slides[centeredIndex]?.src));
   const shortCopy = useMemo(() => {
-    if (isReferenceSlide) return 'Ảnh tham khảo do người dùng cung cấp; chưa xác minh là hình ảnh của công trình này.';
+    if (isReferenceSlide) return t.filmstrip.referenceNotice;
     const raw = activeCaptionExhibit.copy.split('\n\n')[0] ?? '';
     return raw.length > 150 ? `${raw.slice(0, 148).trim()}…` : raw;
-  }, [activeCaptionExhibit, isReferenceSlide]);
+  }, [activeCaptionExhibit, isReferenceSlide, t.filmstrip.referenceNotice]);
 
   return (
     <div
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-label={`Trình xem thước phim: ${activeCaptionExhibit.title}`}
-      className={`filmstrip-overlay${exiting ? ' is-exiting' : ''}${dragging ? ' is-dragging' : ''}${
-        focused ? ' is-focused' : ''
-      }`}
+      aria-label={t.filmstrip.dialogAria(activeCaptionExhibit.title)}
+      className={`filmstrip-overlay${entered && !exiting ? ' is-entered' : ''}${
+        exiting ? ' is-exiting' : ''
+      }${dragging ? ' is-dragging' : ''}${focused ? ' is-focused' : ''}`}
     >
       {/* Top Bar HUD */}
       <FilmstripTopBar
@@ -278,7 +291,7 @@ export default function FilmstripOverlay({
       >
         {/* Graceful DOM fallback when WebGL is disabled/unavailable */}
         {webglFallback && (
-          <div className="filmstrip-dom-fallback" role="region" aria-label="Dải ảnh tác phẩm">
+          <div className="filmstrip-dom-fallback" role="region" aria-label={t.filmstrip.regionAria}>
             {slides.map((slide) => (
               <button
                 key={slide.id}
@@ -286,7 +299,11 @@ export default function FilmstripOverlay({
                 className="filmstrip-dom-card"
                 style={{ aspectRatio: String(snapAspectToFilmstripMilestone(slide.aspect)) }}
                 onClick={() => setFocused((prev) => !prev)}
-                aria-label={`${focused ? 'Thu nhỏ' : 'Phóng to'} ảnh ${slide.title ?? activeCaptionExhibit.title}`}
+                aria-label={
+                  focused
+                    ? t.filmstrip.zoomOutAria(slide.title ?? activeCaptionExhibit.title)
+                    : t.filmstrip.zoomInAria(slide.title ?? activeCaptionExhibit.title)
+                }
               >
                 <img src={slide.src} alt={slide.title ?? activeCaptionExhibit.title} />
               </button>
@@ -305,7 +322,9 @@ export default function FilmstripOverlay({
                 setFocused(true);
               }}
             >
-              Phóng to ảnh {slide.sourceIndex + 1}: {slide.title ?? activeCaptionExhibit.title}
+              {t.filmstrip.zoomInAria(
+                `${slide.sourceIndex + 1}: ${slide.title ?? activeCaptionExhibit.title}`
+              )}
             </button>
           ))}
         </div>

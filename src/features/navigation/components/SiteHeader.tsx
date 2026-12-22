@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useI18n } from '@/core/i18n/I18nProvider';
 import { DifferenceButton } from '@/core/interaction/DifferenceButton';
 import { hideMenuSnapCursor } from '@/core/interaction/menu-snap-cursor';
 import {
@@ -10,18 +11,19 @@ import {
   captureObjectsContextForHome,
 } from '@/core/interaction/objects-entry-bridge';
 
-const links = [
-  ['Home,', '/'],
-  ['objects,', '/objects'],
-  ['projects,', '/projects'],
-  ['about,', '/about'],
-  ['contact.', '/contact'],
-] as const;
-
 export default function SiteHeader() {
   const pathname = usePathname() || '/';
   const isHome = pathname === '/';
   const [open, setOpen] = useState(false);
+  const { locale, setLocale, t } = useI18n();
+
+  const links = [
+    [t.nav.home, '/'],
+    [t.nav.objects, '/objects'],
+    [t.nav.projects, '/projects'],
+    [t.nav.about, '/about'],
+    [t.nav.contact, '/contact'],
+  ] as const;
 
   useEffect(() => {
     setOpen(false);
@@ -53,12 +55,26 @@ export default function SiteHeader() {
   const isActiveLink = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
 
+  const handleNavClick = (href: string) => {
+    const isFromObjects = pathname === '/objects' || pathname.startsWith('/objects/');
+    if (href === '/' && isFromObjects) {
+      captureObjectsContextForHome();
+    }
+    if (href === '/objects' && pathname === '/') {
+      captureHomeContextForObjects();
+    }
+    const root = document.documentElement;
+    root.classList.toggle('is-objects-route', href === '/objects');
+    root.classList.toggle('is-about-route', href === '/about');
+    setOpen(false);
+  };
+
   return (
     <header className={`site-header${open ? ' mobile-nav-open' : ''}`}>
       <Link
         className="brand"
         href="/"
-        aria-label="Vĩnh Tiến — trang chủ"
+        aria-label={t.nav.brandAria}
         onClick={() => {
           if (pathname === '/objects' || pathname.startsWith('/objects/')) {
             captureObjectsContextForHome();
@@ -70,7 +86,7 @@ export default function SiteHeader() {
       </Link>
       <nav
         className={`main-nav${isHome ? ' is-home' : ''}`}
-        aria-label="Điều hướng chính"
+        aria-label={t.nav.ariaMain}
         onPointerLeave={() => hideMenuSnapCursor()}
       >
         {links.map(([label, href]) => (
@@ -80,19 +96,7 @@ export default function SiteHeader() {
             scroll={false}
             preserveGapOnLeave
             className={isActiveLink(href) ? 'is-active' : undefined}
-            onClick={() => {
-              const isFromObjects = pathname === '/objects' || pathname.startsWith('/objects/');
-              if (href === '/' && isFromObjects) {
-                captureObjectsContextForHome();
-              }
-              if (href === '/objects' && pathname === '/') {
-                captureHomeContextForObjects();
-              }
-              const root = document.documentElement;
-              root.classList.toggle('is-objects-route', href === '/objects');
-              root.classList.toggle('is-about-route', href === '/about');
-              setOpen(false);
-            }}
+            onClick={() => handleNavClick(href)}
           >
             {label}
           </DifferenceButton>
@@ -108,13 +112,13 @@ export default function SiteHeader() {
           setOpen((value) => !value);
         }}
       >
-        <span>{open ? 'Close' : 'Menu'}</span>
+        <span>{open ? t.nav.menuClose : t.nav.menuOpen}</span>
         <i aria-hidden="true">{open ? '×' : '+'}</i>
       </button>
       <nav
         id="mobile-site-nav"
         className="mobile-site-nav"
-        aria-label="Điều hướng di động"
+        aria-label={t.nav.ariaMobile}
         inert={!open}
         onPointerLeave={() => hideMenuSnapCursor()}
       >
@@ -125,19 +129,7 @@ export default function SiteHeader() {
             scroll={false}
             preserveGapOnLeave
             className={isActiveLink(href) ? 'is-active' : undefined}
-            onClick={() => {
-              const isFromObjects = pathname === '/objects' || pathname.startsWith('/objects/');
-              if (href === '/' && isFromObjects) {
-                captureObjectsContextForHome();
-              }
-              if (href === '/objects' && pathname === '/') {
-                captureHomeContextForObjects();
-              }
-              const root = document.documentElement;
-              root.classList.toggle('is-objects-route', href === '/objects');
-              root.classList.toggle('is-about-route', href === '/about');
-              setOpen(false);
-            }}
+            onClick={() => handleNavClick(href)}
           >
             {label}
           </DifferenceButton>
@@ -148,8 +140,33 @@ export default function SiteHeader() {
           className={isActiveLink('/legal') ? 'is-active' : undefined}
           onClick={() => setOpen(false)}
         >
-          Legal &amp; Privacy
+          {t.nav.legal}
         </DifferenceButton>
+        <div
+          className="lang-switcher lang-switcher--mobile"
+          role="group"
+          aria-label={t.nav.langSwitchAria}
+          onPointerLeave={() => hideMenuSnapCursor()}
+        >
+          <DifferenceButton
+            preserveGapOnLeave
+            keepSnapOnClick
+            className={`lang-switcher__btn${locale === 'vi' ? ' is-active' : ''}`}
+            aria-pressed={locale === 'vi'}
+            onClick={() => setLocale('vi')}
+          >
+            VN
+          </DifferenceButton>
+          <DifferenceButton
+            preserveGapOnLeave
+            keepSnapOnClick
+            className={`lang-switcher__btn${locale === 'en' ? ' is-active' : ''}`}
+            aria-pressed={locale === 'en'}
+            onClick={() => setLocale('en')}
+          >
+            EN
+          </DifferenceButton>
+        </div>
       </nav>
     </header>
   );

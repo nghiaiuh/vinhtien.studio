@@ -13,6 +13,9 @@ const BASE_BOX = 100;
 const REST_SIZE = 12;
 const RING_SIZE = 18;
 const EXPAND_SIZE = 16;
+const CARET_WIDTH = 3.5;
+const CARET_MIN_H = 20;
+const CARET_MAX_H = 84;
 
 // Staging buffers so enter/leave animations always read clearly even during rapid sweeps
 const ENTER_HOLD_MS = 115; // Hold cursor width at button center before widening to full button
@@ -23,7 +26,77 @@ const FREE_POS_LAMBDA = 28;
 const PULL_POS_LAMBDA = 18;
 const EXPAND_SIZE_LAMBDA = 11;
 const SHRINK_SIZE_LAMBDA = 13;
+const CARET_SIZE_LAMBDA = 16;
 const SETTLE_EPS = 0.08;
+
+type CaretPositionDoc = Document & {
+  caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+};
+
+/** Returns a crisp vertical bar height when (x, y) sits directly over selectable copyable text, else 0. */
+function measureSelectableTextHeight(x: number, y: number, hit: HTMLElement): number {
+  if (hit.closest('a, button, [role="button"], [data-cursor-expand], .objects-ws-info')) {
+    return 0;
+  }
+
+  let textNode: Node | null = null;
+  let offset = 0;
+
+  if (typeof document.caretRangeFromPoint === 'function') {
+    const range = document.caretRangeFromPoint(x, y);
+    if (range) {
+      textNode = range.startContainer;
+      offset = range.startOffset;
+    }
+  } else {
+    const pos = (document as CaretPositionDoc).caretPositionFromPoint?.(x, y);
+    if (pos) {
+      textNode = pos.offsetNode;
+      offset = pos.offset;
+    }
+  }
+
+  if (!textNode || textNode.nodeType !== Node.TEXT_NODE) return 0;
+  const content = textNode.nodeValue ?? '';
+  if (!content.trim()) return 0;
+
+  const owner = textNode.parentElement;
+  if (!owner || owner.closest('a, button, [role="button"], [data-cursor-expand], .objects-ws-info')) {
+    return 0;
+  }
+  const style = window.getComputedStyle(owner);
+  if (style.userSelect === 'none' || style.pointerEvents === 'none') {
+    return 0;
+  }
+
+  const len = content.length;
+  const range = document.createRange();
+  const start = Math.max(0, Math.min(offset, len - 1));
+  const end = Math.min(len, start + 1);
+  range.setStart(textNode, start);
+  range.setEnd(textNode, end);
+  let rect = range.getBoundingClientRect();
+
+  if (rect.width === 0 && rect.height === 0 && start > 0) {
+    range.setStart(textNode, start - 1);
+    range.setEnd(textNode, start);
+    rect = range.getBoundingClientRect();
+  }
+  if (rect.height <= 0) return 0;
+
+  const padX = 8;
+  const padY = 4;
+  if (
+    x < rect.left - padX ||
+    x > rect.right + padX ||
+    y < rect.top - padY ||
+    y > rect.bottom + padY
+  ) {
+    return 0;
+  }
+
+  return Math.min(CARET_MAX_H, Math.max(CARET_MIN_H, Math.round(rect.height * 1.18)));
+}
 
 export default function GlobalCursor() {
   const cursorRef = useRef<HTMLDivElement | null>(null);
@@ -44,8 +117,9 @@ export default function GlobalCursor() {
     let hasPosition = false;
     let visible = false;
     let inFreeGallery = false;
-    let currentMode: 'default' | 'ring' | 'expand' | 'snap' = 'default';
+    let currentMode: 'default' | 'ring' | 'expand' | 'snap' | 'caret' = 'default';
     let currentLabel = '';
+    let caretH = CARET_MIN_H;
 
     // Continuous cursor physics state (single GPU element, never hides on menu hover)
     let curX = 0;
@@ -78,12 +152,16 @@ export default function GlobalCursor() {
       cursor.classList.toggle('is-visible', visible);
     };
 
-    const syncModeClasses = (mode: 'default' | 'ring' | 'expand' | 'snap', text = '') => {
+    const syncModeClasses = (
+      mode: 'default' | 'ring' | 'expand' | 'snap' | 'caret',
+      text = ''
+    ) => {
       if (mode !== currentMode) {
         currentMode = mode;
         cursor.classList.toggle('is-ring', mode === 'ring');
         cursor.classList.toggle('is-expand', mode === 'expand');
         cursor.classList.toggle('is-snap', mode === 'snap');
+        cursor.classList.toggle('is-caret', mode === 'caret');
       }
       if (label && text !== currentLabel) {
         currentLabel = text;
@@ -103,10 +181,12 @@ export default function GlobalCursor() {
       const labelEl = el.querySelector<HTMLElement>('span') ?? el;
       const r = labelEl.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) return false;
+      const padX = Math.max(4, Math.round(r.height * 0.14));
+      const padY = Math.max(8, Math.round(r.height * 0.44));
       snapCx = r.left + r.width * 0.5;
       snapCy = r.top + r.height * 0.5;
-      snapW = r.width;
-      snapH = r.height;
+      snapW = r.width + padX;
+      snapH = r.height + padY;
       return true;
     };
 
@@ -125,10 +205,16 @@ export default function GlobalCursor() {
       let targetX = mouseX;
       let targetY = mouseY;
       let targetW =
-        currentMode === 'ring' ? RING_SIZE : currentMode === 'expand' ? EXPAND_SIZE : REST_SIZE;
-      let targetH = targetW;
+        currentMode === 'ring'
+          ? RING_SIZE
+          : currentMode === 'expand'
+            ? EXPAND_SIZE
+            : currentMode === 'caret'
+              ? CARET_WIDTH
+              : REST_SIZE;
+      let targetH = currentMode === 'caret' ? caretH : targetW;
       let posLambda = FREE_POS_LAMBDA;
-      let sizeLambda = SHRINK_SIZE_LAMBDA;
+      let sizeLambda = currentMode === 'caret' ? CARET_SIZE_LAMBDA : SHRINK_SIZE_LAMBDA;
       let waitingTimer = false;
 
       if (snapTarget && snapTarget.isConnected) {
@@ -176,8 +262,10 @@ export default function GlobalCursor() {
       const isMorphing =
         snapTarget !== null ||
         snapLeftAt > 0 ||
-        Math.abs(curW - REST_SIZE) > 1.2 ||
-        Math.abs(curH - REST_SIZE) > 1.2;
+        (currentMode !== 'expand' &&
+          currentMode !== 'ring' &&
+          currentMode !== 'caret' &&
+          (Math.abs(curW - REST_SIZE) > 1.2 || Math.abs(curH - REST_SIZE) > 1.2));
       setGlobalCursorMorphing(isMorphing);
 
       // Stay visible whenever magnetically snapped OR finishing its shrink tail back to 12x12
@@ -294,11 +382,13 @@ export default function GlobalCursor() {
         writeTransform();
       }
 
-      // If still shrinking back from a menu button, stay visible until shrink completes
+      // Only treat active menu-exit shrink as shrinking; never fight steady-state expand/ring/caret size
       const isShrinking =
         snapLeftAt > 0 ||
-        Math.abs(curW - REST_SIZE) > 1.2 ||
-        Math.abs(curH - REST_SIZE) > 1.2;
+        (currentMode !== 'expand' &&
+          currentMode !== 'ring' &&
+          currentMode !== 'caret' &&
+          (Math.abs(curW - REST_SIZE) > 1.2 || Math.abs(curH - REST_SIZE) > 1.2));
 
       if (overGallery && !isShrinking) {
         syncVisibility(false);
@@ -314,7 +404,15 @@ export default function GlobalCursor() {
 
       const expandTarget = hit.closest<HTMLElement>('[data-cursor-expand]');
       if (expandTarget && !isShrinking) {
-        syncModeClasses('expand', expandTarget.dataset.cursorExpand || 'Phóng to');
+        syncModeClasses('expand', expandTarget.dataset.cursorExpand ?? '');
+      } else if (!isShrinking) {
+        const nextCaretH = measureSelectableTextHeight(x, y, hit);
+        if (nextCaretH > 0) {
+          caretH = nextCaretH;
+          syncModeClasses('caret');
+        } else {
+          syncModeClasses('default');
+        }
       } else {
         syncModeClasses('default');
       }
@@ -377,7 +475,7 @@ export default function GlobalCursor() {
       subscribeMenuSnap(null);
       setGlobalCursorMorphing(false);
       stopLoop();
-      cursor.classList.remove('is-visible', 'is-ring', 'is-expand', 'is-snap');
+      cursor.classList.remove('is-visible', 'is-ring', 'is-expand', 'is-snap', 'is-caret');
       document.documentElement.classList.remove('has-global-cursor');
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('vt:cursor-refresh', onCursorRefresh);

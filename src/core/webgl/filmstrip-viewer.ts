@@ -123,21 +123,14 @@ void main() {
     discard;
   }
 
-  // Diagonal wipe reveal across the strip.
-  vec2 wipeCoord = vec2(
-    (worldX - stripLeft) / stripW,
-    (worldY - stripTop) / stripH
-  );
-  float along = (1.0 - wipeCoord.x + wipeCoord.y) * 0.5;
-  float wipeSoft = 0.16;
-  float wipeOvershoot = 0.10;
-  float wipeT = u_fade * (1.0 + wipeSoft + wipeOvershoot);
-  float wipeMask = smoothstep(along, along + wipeSoft, wipeT);
-  if (wipeMask <= 0.001) discard;
-
-  float wipeD = abs(along - (wipeT - wipeSoft * 0.45));
-  float glow = (smoothstep(0.12, 0.0, wipeD) * 0.55 + smoothstep(0.045, 0.0, wipeD))
-    * smoothstep(0.02, 0.12, u_fade) * smoothstep(1.0, 0.72, u_fade);
+  // Symmetrical center-outward aperture reveal (matches editorial gallery motion, zero diagonal glow).
+  float normX = (worldX - stripLeft) / max(stripW, 1.0);
+  float normY = (worldY - stripTop) / max(stripH, 1.0);
+  float along = mix(abs(normX - 0.5) * 2.0, abs(normY - 0.5) * 2.0, u_vertical);
+  float openSoft = 0.26;
+  float openT = u_fade * (1.0 + openSoft * 1.15);
+  float apertureMask = smoothstep(along, along + openSoft, openT) * smoothstep(0.0, 0.28, u_fade);
+  if (apertureMask <= 0.001) discard;
 
   // Cover-crop natural texture cleanly into the snapped 4:5 or 16:9 slide frame.
   vec3 sampledRgb = sampleCover(coord, u_slotAspect, u_naturalAspect);
@@ -146,9 +139,7 @@ void main() {
   float wash = mix(0.22, 0.01, centerFocus) * (1.0 - u_focus);
   vec3 washColor = vec3(1.0, 1.0, 1.0);
   float brightness = mix(mix(1.05, 1.0, centerFocus), 1.0, u_focus);
-  vec3 washed = mix(washColor, sampledRgb, vec3(1.0 - wash)) * brightness;
-  vec3 glowColor = vec3(1.0, 0.985, 0.94);
-  vec3 finalColor = washed + glowColor * (glow * 0.14);
+  vec3 finalColor = mix(washColor, sampledRgb, vec3(1.0 - wash)) * brightness;
 
   // Keep exact outer filmstrip perimeter feathering & rounded corner softness across normal & focus modes.
   float imageFeather = max(mix(u_feather, min(u_feather, 0.008), centerFocus), 0.0005);
@@ -182,7 +173,7 @@ void main() {
     silhouette = smoothstep(2.0, -2.0, winSdf);
   }
 
-  float alpha = edgeAlpha * roundedMask * stripEdge * endEdge * silhouette * wipeMask;
+  float alpha = edgeAlpha * roundedMask * stripEdge * endEdge * silhouette * apertureMask;
   if (alpha <= 0.001) discard;
 
   gl_FragColor = vec4(finalColor * alpha, alpha);

@@ -5,7 +5,7 @@
 
 .site-header .brand {
    position: fixed;
-   top: 31px;
+   top: 19px;
    left: 2%;
    z-index: var(--z-route-header)
 }
@@ -29,8 +29,8 @@
 }
 
 .site-header .brand img {
-   width: 42px;
-   height: 39px;
+   width: 52px;
+   height: 48px;
    object-fit: contain
 }
 
@@ -49,8 +49,8 @@
 .vt-diff-button {
    font-family: var(--sans);
    font-size: clamp(12px, 1.3vw, 23px);
-   font-weight: 700;
-   letter-spacing: -.065em;
+   font-weight: 500;
+   letter-spacing: -.05em;
    line-height: 1;
    color: #fff;
    transition: color .2s, opacity .24s ease
@@ -94,6 +94,47 @@
 .main-nav a:hover {
    color: #fff;
    opacity: .65
+}
+
+.lang-switcher {
+   display: inline-flex;
+   align-items: center;
+   gap: 4px;
+   font-family: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Consolas, monospace;
+   font-size: 15px;
+   line-height: 1;
+   letter-spacing: 0.04em;
+   white-space: nowrap
+}
+
+.lang-switcher--mobile .lang-switcher__btn.vt-diff-button {
+   padding: 2px 2px;
+   border: 0;
+   background: transparent;
+   font-family: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Consolas, monospace;
+   font-size: 15px;
+   font-weight: 400;
+   line-height: 1;
+   letter-spacing: 0.04em;
+   color: rgba(26, 26, 26, 0.3);
+   transition: color 0.2s ease
+}
+
+.lang-switcher--mobile .lang-switcher__btn.vt-diff-button:hover,
+.lang-switcher--mobile .lang-switcher__btn.vt-diff-button:focus-visible,
+.lang-switcher--mobile .lang-switcher__btn.vt-diff-button.is-active {
+   color: #1A1A1A
+}
+
+.lang-switcher--mobile .lang-switcher__btn.vt-diff-button.is-active {
+   font-weight: 700
+}
+
+.lang-switcher--mobile {
+   margin-top: 8px;
+   padding-top: 14px;
+   border-top: 1px solid rgba(26, 26, 26, 0.14);
+   color: #1A1A1A
 }
 
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
@@ -161,13 +202,13 @@
 
 @media(max-width:620px) {
    .site-header .brand {
-      top: 14px;
+      top: 13px;
       left: 16px
    }
 
    .site-header .brand img {
-      width: 35px;
-      height: 33px
+      width: 42px;
+      height: 39px
    }
 
    .hero {
@@ -479,8 +520,8 @@ html.is-wordmark-intro .custom-cursor {
    }
 
    .cursor--image .custom-cursor__shape {
-      border-radius: 0;
-      transform: scale(1.08)
+      border-radius: 50%;
+      transform: scale(1.22)
    }
 
    .cursor--labeled .custom-cursor__label {
@@ -683,13 +724,13 @@ html.is-wordmark-intro .custom-cursor {
 
 @media(max-width:620px) {
    .site-header .brand {
-      top: 14px;
+      top: 13px;
       left: 16px
    }
 
    .site-header .brand img {
-      width: 35px;
-      height: 33px
+      width: 42px;
+      height: 39px
    }
 
    .mobile-menu-toggle {

@@ -96,7 +96,7 @@ export function useHomeFilmstripSession(mainRef: RefObject<HTMLElement | null>, 
     closeTimerRef.current = window.setTimeout(() => {
       closeTimerRef.current = null;
       finishClose();
-    }, 420);
+    }, 740);
   }, [animateHomeReturn, clearPendingTimers, finishClose, selectedWork]);
 
   const history = useHomeFilmstripHistory(handleSelectExhibit, handleRequestClose);

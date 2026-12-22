@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { pageLabels } from '@/features/routes/config/route-content';
+import { useI18n } from '@/core/i18n/I18nProvider';
 import AboutView from './AboutView';
 import InquiryFormView from './InquiryFormView';
 import { LegalView, NotFoundView } from './LegalAndNotFound';
@@ -13,18 +13,20 @@ type RoutedExperienceProps = {
 
 export default function RoutedExperience({ route, preserveTitle = false }: RoutedExperienceProps) {
   const section = route[0] ?? '';
+  const { t } = useI18n();
 
   useEffect(() => {
-    if (!preserveTitle && pageLabels[section]) {
-      document.title = `${pageLabels[section]} — Vĩnh Tiến`;
+    const label = t.meta.pageTitles[section];
+    if (!preserveTitle && label) {
+      document.title = `${label} — ${t.meta.routeSuffix}`;
     }
-  }, [section, preserveTitle]);
+  }, [section, preserveTitle, t.meta.pageTitles, t.meta.routeSuffix]);
 
   if (section === 'objects' || section === 'projects') {
     return (
       <main
         className="route-page"
-        aria-label={section === 'objects' ? 'Objects' : 'Projects'}
+        aria-label={section === 'objects' ? t.nav.objects : t.nav.projects}
       />
     );
   }
