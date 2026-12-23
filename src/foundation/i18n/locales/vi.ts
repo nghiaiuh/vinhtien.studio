@@ -108,7 +108,9 @@ export const vi: Messages = {
         application: 'Mặt tiền biệt thự, tường rào & đại sảnh',
         subcategories: {
           all: { label: 'Tất cả', tag: 'Tổng hợp' },
-          'mat-dung': { label: 'Mặt dựng & cột', tag: 'Chạm đắp' },
+          'phu-dieu': { label: 'Phù điêu', tag: 'Chạm đắp' },
+          'dau-cot': { label: 'Đầu cột', tag: 'Kiến trúc' },
+          'tranh-tuong': { label: 'Tranh tường', tag: 'Đắp nổi' },
           'tham-khao': { label: 'Tham khảo', tag: 'Minh họa' },
         },
       },
@@ -121,8 +123,10 @@ export const vi: Messages = {
         application: 'Lối đi, áng nước & điểm nhấn ngoại thất',
         subcategories: {
           all: { label: 'Tất cả', tag: 'Tổng hợp' },
-          'da-tu-nhien': { label: 'Đá tự nhiên', tag: 'Phú Sơn' },
-          'hon-gia-da': { label: 'Hòn giả đá', tag: 'Cảnh quan' },
+          'da-co-thach': { label: 'Đá cổ thạch', tag: 'Tự nhiên' },
+          'da-tai-meo': { label: 'Đá tai mèo', tag: 'Tự nhiên' },
+          'da-tuyet-son': { label: 'Đá tuyết sơn', tag: 'Tự nhiên' },
+          'da-cuoi': { label: 'Đá cuội', tag: 'Tự nhiên' },
           'tham-khao': { label: 'Tham khảo', tag: 'Minh họa' },
         },
       },
@@ -137,6 +141,7 @@ export const vi: Messages = {
           all: { label: 'Tất cả', tag: 'Tổng hợp' },
           'ho-ca-koi': { label: 'Hồ cá Koi', tag: 'Mặt nước' },
           'hon-non-bo': { label: 'Hòn non bộ', tag: 'Tiểu cảnh' },
+          'hon-gia-da': { label: 'Hòn giả đá', tag: 'Cảnh quan' },
         },
       },
     },
@@ -203,6 +208,22 @@ export const vi: Messages = {
         ],
       },
     ],
+  },
+  projects: {
+    items: {
+      'son-tien': {
+        title: 'Sơn Tiên',
+        meta: 'Khu du lịch · Biên Hòa, Đồng Nai',
+      },
+      'vuon-xoai': {
+        title: 'Vườn Xoài',
+        meta: 'Khu du lịch sinh thái · Đồng Nai',
+      },
+      'dai-nam': {
+        title: 'Đại Nam',
+        meta: 'Lạc Cảnh Văn Hiến · Bình Dương',
+      },
+    },
   },
   forms: {
     kicker: (section) => `VĨNH TIẾN · ${section.toUpperCase()}`,

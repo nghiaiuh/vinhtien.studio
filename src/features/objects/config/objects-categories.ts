@@ -28,6 +28,7 @@ type RawSubcategorySpec = {
   label: string;
   tag: string;
   exhibitIds: string[];
+  images?: string[];
 };
 
 type RawCategorySpec = {
@@ -112,10 +113,35 @@ const RAW_CATEGORIES: RawCategorySpec[] = [
     exhibitIds: ['phu-dieu-kien-truc', 'tham-khao-phu-dieu-da'],
     subcategories: [
       {
-        id: 'mat-dung',
-        label: 'Mặt dựng & cột',
+        id: 'phu-dieu',
+        label: 'Phù điêu',
         tag: 'Chạm đắp',
         exhibitIds: ['phu-dieu-kien-truc'],
+        images: [
+          '/images/projects/phu-dieu/03.webp',
+          '/images/projects/phu-dieu/06.webp',
+        ],
+      },
+      {
+        id: 'dau-cot',
+        label: 'Đầu cột',
+        tag: 'Kiến trúc',
+        exhibitIds: ['phu-dieu-kien-truc'],
+        images: [
+          '/images/projects/phu-dieu/01.webp',
+          '/images/projects/phu-dieu/04.webp',
+          '/images/projects/phu-dieu/07.webp',
+        ],
+      },
+      {
+        id: 'tranh-tuong',
+        label: 'Tranh tường',
+        tag: 'Đắp nổi',
+        exhibitIds: ['phu-dieu-kien-truc'],
+        images: [
+          '/images/projects/phu-dieu/02.webp',
+          '/images/projects/phu-dieu/05.webp',
+        ],
       },
       {
         id: 'tham-khao',
@@ -137,22 +163,32 @@ const RAW_CATEGORIES: RawCategorySpec[] = [
     defaultImageOverride: '/images/projects/hon-non-bo/da-trang-tri.webp',
     exhibitIds: [
       'da-tu-nhien-phu-son',
-      'hon-gia-da',
-      'hon-gia-da-ha-noi',
       'tham-khao-ang-nuoc-da-bazan',
     ],
     subcategories: [
       {
-        id: 'da-tu-nhien',
-        label: 'Đá tự nhiên',
-        tag: 'Phú Sơn',
-        exhibitIds: ['da-tu-nhien-phu-son'],
+        id: 'da-co-thach',
+        label: 'Đá cổ thạch',
+        tag: 'Tự nhiên',
+        exhibitIds: [],
       },
       {
-        id: 'hon-gia-da',
-        label: 'Hòn giả đá',
-        tag: 'Cảnh quan',
-        exhibitIds: ['hon-gia-da', 'hon-gia-da-ha-noi'],
+        id: 'da-tai-meo',
+        label: 'Đá tai mèo',
+        tag: 'Tự nhiên',
+        exhibitIds: [],
+      },
+      {
+        id: 'da-tuyet-son',
+        label: 'Đá tuyết sơn',
+        tag: 'Tự nhiên',
+        exhibitIds: [],
+      },
+      {
+        id: 'da-cuoi',
+        label: 'Đá cuội',
+        tag: 'Tự nhiên',
+        exhibitIds: [],
       },
       {
         id: 'tham-khao',
@@ -175,6 +211,8 @@ const RAW_CATEGORIES: RawCategorySpec[] = [
       'ho-ca-koi-viet-sing',
       'hon-non-bo-hon-3',
       'hon-non-bo-hon-4',
+      'hon-gia-da',
+      'hon-gia-da-ha-noi',
       'tham-khao-san-vuon-non-bo',
       'tham-khao-ho-koi-biet-thu',
     ],
@@ -190,6 +228,12 @@ const RAW_CATEGORIES: RawCategorySpec[] = [
         label: 'Hòn non bộ',
         tag: 'Tiểu cảnh',
         exhibitIds: ['hon-non-bo-hon-3', 'hon-non-bo-hon-4', 'tham-khao-san-vuon-non-bo'],
+      },
+      {
+        id: 'hon-gia-da',
+        label: 'Hòn giả đá',
+        tag: 'Cảnh quan',
+        exhibitIds: ['hon-gia-da', 'hon-gia-da-ha-noi'],
       },
     ],
   },
@@ -239,7 +283,7 @@ export const OBJECTS_CATEGORIES: ObjectsCategoryEntry[] = RAW_CATEGORIES.map((sp
       id: sub.id,
       label: sub.label,
       tag: sub.tag,
-      images: collectUniqueImages(sub.exhibitIds),
+      images: sub.images ?? collectUniqueImages(sub.exhibitIds),
     })),
   ];
 

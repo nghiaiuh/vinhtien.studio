@@ -2,13 +2,13 @@
 
 import { useEffect, useRef } from 'react';
 import { createCursorDiffusionRenderer } from '@/core/webgl/stochastic-diffusion';
-import { isGlobalCursorMorphing } from '@/core/interaction/menu-snap-cursor';
+import {
+  isGlobalCursorMorphing,
+  setGalleryCursorState,
+} from '@/core/interaction/menu-snap-cursor';
 import { HOME_UI_BLOCKER_SELECTOR, isCoarsePointer } from '@/core/interaction/pointer-env';
 import type { UseHomeCanvasEffectsOptions } from './home-effects-types';
 import { nearbyGalleryImages } from './nearby-gallery-images';
-
-const FOLLOW_LAMBDA = 28;
-const SETTLE_EPS = 0.08;
 
 type BoxRect = { left: number; top: number; width: number; height: number };
 
@@ -17,7 +17,6 @@ export function useHomePointerEffects({
   modalIsOpenRef,
   reduceMotion,
   deferWebgl = false,
-  cursorRef,
   galleryGeometryRef,
   refreshGalleryPointerRef,
   clearCursorStateRef,
@@ -43,12 +42,10 @@ export function useHomePointerEffects({
   // Global pointer tracking + unified viewport hit-testing across Hero and FreeGallery.
   useEffect(() => {
     const root = mainRef.current;
-    const cursor = cursorRef.current;
-    if (!root || !cursor) return;
+    if (!root) return;
 
     if (isCoarsePointer() || reduceMotion) return;
 
-    const label = cursor.querySelector<HTMLElement>('[data-pointer-label]');
     let uiBlockerRects: BoxRect[] = [];
 
     const measure = () => {
@@ -63,67 +60,9 @@ export function useHomePointerEffects({
     let activeTarget: HTMLElement | null = null;
     let scaledTarget: HTMLElement | null = null;
     let labelTarget: HTMLElement | null = null;
-    let cursorVisible = false;
     let currentLabelText = '';
-    let hasCursorPos = false;
-    let curX = 0;
-    let curY = 0;
-    let targetX = 0;
-    let targetY = 0;
-    let followFrame = 0;
-    let followLastTime = 0;
+    let galleryCursorActive = false;
     let pointerFrame = 0;
-
-    const writeCursorPos = (x: number, y: number) => {
-      cursor.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0px)`;
-    };
-
-    const stopFollow = () => {
-      if (followFrame) {
-        window.cancelAnimationFrame(followFrame);
-        followFrame = 0;
-      }
-      followLastTime = 0;
-    };
-
-    const followTick = (now: number) => {
-      followFrame = 0;
-      const dt = followLastTime
-        ? Math.min(0.05, Math.max(0.001, (now - followLastTime) / 1000))
-        : 1 / 60;
-      followLastTime = now;
-      const alpha = 1 - Math.exp(-FOLLOW_LAMBDA * dt);
-      curX += (targetX - curX) * alpha;
-      curY += (targetY - curY) * alpha;
-      if (Math.abs(targetX - curX) < SETTLE_EPS && Math.abs(targetY - curY) < SETTLE_EPS) {
-        curX = targetX;
-        curY = targetY;
-        writeCursorPos(curX, curY);
-        followLastTime = 0;
-        return;
-      }
-      writeCursorPos(curX, curY);
-      followFrame = window.requestAnimationFrame(followTick);
-    };
-
-    const wakeFollow = () => {
-      if (!followFrame) {
-        followLastTime = 0;
-        followFrame = window.requestAnimationFrame(followTick);
-      }
-    };
-
-    const setCursorLabel = (target: HTMLElement | null) => {
-      if (target === labelTarget) return;
-      labelTarget = target;
-      const nextText = target?.dataset.cursorLabel ?? '';
-      cursor.classList.toggle('cursor--image', Boolean(target));
-      cursor.classList.toggle('cursor--labeled', Boolean(target));
-      if (label && nextText !== currentLabelText) {
-        currentLabelText = nextText;
-        label.textContent = nextText;
-      }
-    };
 
     const clearHeavyTarget = (immediate = false) => {
       if (!activeTarget) return;
@@ -136,14 +75,12 @@ export function useHomePointerEffects({
     };
 
     const hideCursorState = (immediate = false) => {
-      stopFollow();
-      hasCursorPos = false;
-      if (cursorVisible) {
-        cursorVisible = false;
-        root.classList.remove('has-custom-cursor');
-        cursor.classList.remove('cursor--visible');
+      if (galleryCursorActive) {
+        galleryCursorActive = false;
+        setGalleryCursorState(null);
       }
-      setCursorLabel(null);
+      labelTarget = null;
+      currentLabelText = '';
       clearHeavyTarget(immediate);
     };
     clearCursorStateRef.current = () => hideCursorState(true);
@@ -202,29 +139,12 @@ export function useHomePointerEffects({
         hideCursorState(false);
         return;
       }
-      if (!cursorVisible) {
-        cursorVisible = true;
-        hasCursorPos = true;
-        curX = clientX;
-        curY = clientY;
-        targetX = clientX;
-        targetY = clientY;
-        writeCursorPos(curX, curY);
-        root.classList.add('has-custom-cursor');
-        cursor.classList.add('cursor--visible');
-      } else {
-        targetX = clientX;
-        targetY = clientY;
-        if (!hasCursorPos) {
-          hasCursorPos = true;
-          curX = clientX;
-          curY = clientY;
-          writeCursorPos(curX, curY);
-        } else {
-          wakeFollow();
-        }
+      if (target !== labelTarget) {
+        labelTarget = target;
+        currentLabelText = target?.dataset.cursorLabel ?? '';
       }
-      setCursorLabel(target);
+      galleryCursorActive = true;
+      setGalleryCursorState({ label: currentLabelText, x: clientX, y: clientY });
 
       if (target !== activeTarget) {
         clearHeavyTarget(false);
@@ -292,7 +212,6 @@ export function useHomePointerEffects({
 
     return () => {
       if (pointerFrame) window.cancelAnimationFrame(pointerFrame);
-      stopFollow();
       window.removeEventListener('resize', measure);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('scroll', onWindowScroll);
@@ -306,7 +225,6 @@ export function useHomePointerEffects({
     mainRef,
     modalIsOpenRef,
     reduceMotion,
-    cursorRef,
     galleryGeometryRef,
     refreshGalleryPointerRef,
     clearCursorStateRef,

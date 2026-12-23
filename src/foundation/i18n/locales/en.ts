@@ -108,7 +108,9 @@ export const en: Messages = {
         application: 'Villa facades, perimeter walls & lobbies',
         subcategories: {
           all: { label: 'All', tag: 'Overview' },
-          'mat-dung': { label: 'Facade & Columns', tag: 'Carved' },
+          'phu-dieu': { label: 'Reliefs', tag: 'Carved' },
+          'dau-cot': { label: 'Capitals', tag: 'Column' },
+          'tranh-tuong': { label: 'Wall Murals', tag: 'Bas-Relief' },
           'tham-khao': { label: 'Reference', tag: 'Illustrative' },
         },
       },
@@ -121,8 +123,10 @@ export const en: Messages = {
         application: 'Pathways, water basins & exterior accents',
         subcategories: {
           all: { label: 'All', tag: 'Overview' },
-          'da-tu-nhien': { label: 'Natural Form', tag: 'Phu Son' },
-          'hon-gia-da': { label: 'Faux Rock', tag: 'Landscape' },
+          'da-co-thach': { label: 'Ancient Stone', tag: 'Natural' },
+          'da-tai-meo': { label: 'Karst Stone', tag: 'Natural' },
+          'da-tuyet-son': { label: 'Snow-Vein Stone', tag: 'Natural' },
+          'da-cuoi': { label: 'River Cobble', tag: 'Natural' },
           'tham-khao': { label: 'Reference', tag: 'Illustrative' },
         },
       },
@@ -137,6 +141,7 @@ export const en: Messages = {
           all: { label: 'All', tag: 'Overview' },
           'ho-ca-koi': { label: 'Koi Ponds', tag: 'Water' },
           'hon-non-bo': { label: 'Rockery', tag: 'Miniature' },
+          'hon-gia-da': { label: 'Faux Rock', tag: 'Landscape' },
         },
       },
     },
@@ -203,6 +208,22 @@ export const en: Messages = {
         ],
       },
     ],
+  },
+  projects: {
+    items: {
+      'son-tien': {
+        title: 'Son Tien',
+        meta: 'Theme Park · Bien Hoa, Dong Nai',
+      },
+      'vuon-xoai': {
+        title: 'Vuon Xoai',
+        meta: 'Ecotourism Park · Dong Nai',
+      },
+      'dai-nam': {
+        title: 'Dai Nam',
+        meta: 'Cultural Complex · Binh Duong',
+      },
+    },
   },
   forms: {
     kicker: (section) => `VĨNH TIẾN · ${section.toUpperCase()}`,

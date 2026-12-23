@@ -38,7 +38,6 @@ export default function HomeExperience() {
   const vinhTienWordmarkRef = useRef<HTMLSpanElement>(null);
   const vinhTienWipeRef = useRef<HTMLSpanElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
-  const cursorRef = useRef<HTMLDivElement | null>(null);
   const distortionCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const scrollDistortionRef = useRef<ReturnType<typeof createScrollDistortionRenderer> | null>(null);
   const refreshGalleryPointerRef = useRef<(() => void) | null>(null);
@@ -91,7 +90,6 @@ export default function HomeExperience() {
     modalIsOpenRef,
     reduceMotion,
     mainRef,
-    cursorRef,
     distortionCanvasRef,
     lenisRef,
     scrollDistortionRef,
@@ -103,13 +101,6 @@ export default function HomeExperience() {
 
   return (
     <main ref={mainRef} className={`home-experience${!ready ? ' is-preloading' : ''}`}>
-      <div className="custom-cursor" ref={cursorRef} aria-hidden="true">
-        <span className="custom-cursor__label" data-pointer-label />
-        <span className="custom-cursor__shape">
-          <i />
-          <i />
-        </span>
-      </div>
       <canvas ref={distortionCanvasRef} className="scroll-image-distortion" aria-hidden="true" />
 
       <h1

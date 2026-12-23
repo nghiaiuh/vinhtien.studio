@@ -11,7 +11,6 @@ export type UseHomeCanvasEffectsOptions = {
   modalIsOpenRef: RefObject<boolean>;
   reduceMotion: boolean;
   mainRef: RefObject<HTMLElement | null>;
-  cursorRef: RefObject<HTMLDivElement | null>;
   distortionCanvasRef: RefObject<HTMLCanvasElement | null>;
   lenisRef: MutableRefObject<Lenis | null>;
   scrollDistortionRef: MutableRefObject<ReturnType<typeof createScrollDistortionRenderer> | null>;

@@ -5,8 +5,7 @@ html.has-filmstrip-open .site-header .brand,
 html.has-filmstrip-open .site-header .main-nav,
 html.has-filmstrip-open .site-header .mobile-menu-toggle,
 html.has-filmstrip-open .site-header .mobile-site-nav,
-html.has-filmstrip-open .home-corner-bar,
-html.has-filmstrip-open .custom-cursor {
+html.has-filmstrip-open .home-corner-bar {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;

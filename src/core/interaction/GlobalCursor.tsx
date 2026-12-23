@@ -6,16 +6,22 @@ import { hasFineHoverPointer } from './pointer-env';
 import {
   hideMenuSnapCursor,
   setGlobalCursorMorphing,
+  subscribeGalleryCursor,
   subscribeMenuSnap,
+  type GalleryCursorState,
 } from './menu-snap-cursor';
 
 const BASE_BOX = 100;
 const REST_SIZE = 12;
-const RING_SIZE = 18;
-const EXPAND_SIZE = 16;
+const CIRCLE_SIZE = 20;
 const CARET_WIDTH = 3.5;
 const CARET_MIN_H = 20;
 const CARET_MAX_H = 84;
+
+// Shared square <-> circle morph timing (single source of truth across Home, /objects & all routes)
+const CIRCLE_MORPH_IN_S = 0.5;
+const CIRCLE_MORPH_OUT_S = 0.42;
+const CIRCLE_SNAP_EXIT_S = 0.16;
 
 // Staging buffers so enter/leave animations always read clearly even during rapid sweeps
 const ENTER_HOLD_MS = 115; // Hold cursor width at button center before widening to full button
@@ -28,6 +34,10 @@ const EXPAND_SIZE_LAMBDA = 11;
 const SHRINK_SIZE_LAMBDA = 13;
 const CARET_SIZE_LAMBDA = 16;
 const SETTLE_EPS = 0.08;
+
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
 
 type CaretPositionDoc = Document & {
   caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
@@ -116,16 +126,19 @@ export default function GlobalCursor() {
     let lastTime = 0;
     let hasPosition = false;
     let visible = false;
-    let inFreeGallery = false;
     let currentMode: 'default' | 'ring' | 'expand' | 'snap' | 'caret' = 'default';
     let currentLabel = '';
+    let galleryState: GalleryCursorState | null = null;
     let caretH = CARET_MIN_H;
 
-    // Continuous cursor physics state (single GPU element, never hides on menu hover)
+    // Continuous cursor physics state (single GPU element shared across all pages)
     let curX = 0;
     let curY = 0;
     let curW = REST_SIZE;
     let curH = REST_SIZE;
+    let curR = 0;
+    let circleProgress = 0;
+    let lastWrittenR = -1;
 
     let mouseX = -1;
     let mouseY = -1;
@@ -144,6 +157,11 @@ export default function GlobalCursor() {
     const writeTransform = () => {
       cursor.style.transform = `translate3d(${curX.toFixed(2)}px, ${curY.toFixed(2)}px, 0px)`;
       shape.style.transform = `translate3d(-50%, -50%, 0px) scale(${(curW / BASE_BOX).toFixed(4)}, ${(curH / BASE_BOX).toFixed(4)})`;
+      const roundedR = Number(curR.toFixed(2));
+      if (roundedR !== lastWrittenR) {
+        lastWrittenR = roundedR;
+        shape.style.borderRadius = `${roundedR}%`;
+      }
     };
 
     const syncVisibility = (nextVisible: boolean) => {
@@ -204,14 +222,14 @@ export default function GlobalCursor() {
 
       let targetX = mouseX;
       let targetY = mouseY;
+      const targetCircle =
+        !snapTarget && (currentMode === 'ring' || currentMode === 'expand') ? 1 : 0;
       let targetW =
-        currentMode === 'ring'
-          ? RING_SIZE
-          : currentMode === 'expand'
-            ? EXPAND_SIZE
-            : currentMode === 'caret'
-              ? CARET_WIDTH
-              : REST_SIZE;
+        currentMode === 'ring' || currentMode === 'expand'
+          ? CIRCLE_SIZE
+          : currentMode === 'caret'
+            ? CARET_WIDTH
+            : REST_SIZE;
       let targetH = currentMode === 'caret' ? caretH : targetW;
       let posLambda = FREE_POS_LAMBDA;
       let sizeLambda = currentMode === 'caret' ? CARET_SIZE_LAMBDA : SHRINK_SIZE_LAMBDA;
@@ -256,8 +274,31 @@ export default function GlobalCursor() {
       const sizeAlpha = 1 - Math.exp(-sizeLambda * dt);
       curX += (targetX - curX) * posAlpha;
       curY += (targetY - curY) * posAlpha;
-      curW += (targetW - curW) * sizeAlpha;
-      curH += (targetH - curH) * sizeAlpha;
+
+      // Advance unified square <-> circle morph progress so every route shares exact timing & curve
+      if (targetCircle > circleProgress) {
+        circleProgress = Math.min(targetCircle, circleProgress + dt / CIRCLE_MORPH_IN_S);
+      } else if (targetCircle < circleProgress) {
+        const outS = snapTarget ? CIRCLE_SNAP_EXIT_S : CIRCLE_MORPH_OUT_S;
+        circleProgress = Math.max(targetCircle, circleProgress - dt / outS);
+      }
+      const easedCircle = easeInOutCubic(circleProgress);
+      curR = 50 * easedCircle;
+
+      const isSquareOrCircle =
+        !snapTarget &&
+        snapLeftAt === 0 &&
+        currentMode !== 'caret' &&
+        Math.abs(curW - curH) < 0.8;
+
+      if (isSquareOrCircle) {
+        const morphedSize = REST_SIZE + (CIRCLE_SIZE - REST_SIZE) * easedCircle;
+        curW = morphedSize;
+        curH = morphedSize;
+      } else {
+        curW += (targetW - curW) * sizeAlpha;
+        curH += (targetH - curH) * sizeAlpha;
+      }
 
       const isMorphing =
         snapTarget !== null ||
@@ -265,18 +306,18 @@ export default function GlobalCursor() {
         (currentMode !== 'expand' &&
           currentMode !== 'ring' &&
           currentMode !== 'caret' &&
+          circleProgress === 0 &&
           (Math.abs(curW - REST_SIZE) > 1.2 || Math.abs(curH - REST_SIZE) > 1.2));
       setGlobalCursorMorphing(isMorphing);
 
       // Stay visible whenever magnetically snapped OR finishing its shrink tail back to 12x12
       if (snapTarget !== null || isMorphing) {
         syncVisibility(hasPosition);
-      } else if (inFreeGallery) {
-        syncVisibility(false);
       }
 
       const settled =
         !waitingTimer &&
+        Math.abs(targetCircle - circleProgress) < 0.001 &&
         Math.abs(targetX - curX) < SETTLE_EPS &&
         Math.abs(targetY - curY) < SETTLE_EPS &&
         Math.abs(targetW - curW) < SETTLE_EPS &&
@@ -285,14 +326,12 @@ export default function GlobalCursor() {
       if (settled) {
         curX = targetX;
         curY = targetY;
+        circleProgress = targetCircle;
+        curR = 50 * easeInOutCubic(targetCircle);
         curW = targetW;
         curH = targetH;
         writeTransform();
         lastTime = 0;
-        if (inFreeGallery && !snapTarget) {
-          syncVisibility(false);
-          setGlobalCursorMorphing(false);
-        }
         return;
       }
 
@@ -318,14 +357,9 @@ export default function GlobalCursor() {
           curY = sy;
           curW = REST_SIZE;
           curH = REST_SIZE;
+          curR = 0;
+          circleProgress = 0;
           hasPosition = true;
-          writeTransform();
-        } else if (inFreeGallery && !visible && clientX !== undefined && clientY !== undefined) {
-          // Seamless handoff from Home gallery custom-cursor into header menu
-          curX = clientX;
-          curY = clientY;
-          curW = REST_SIZE;
-          curH = REST_SIZE;
           writeTransform();
         }
 
@@ -349,6 +383,30 @@ export default function GlobalCursor() {
       }
     });
 
+    // Subscribe to Home gallery tile hover state (shares the exact same cursor element & morph engine)
+    subscribeGalleryCursor((state) => {
+      galleryState = state;
+      if (snapTarget) return;
+      if (!state) {
+        return;
+      }
+      mouseX = state.x;
+      mouseY = state.y;
+      if (!hasPosition || !visible) {
+        hasPosition = true;
+        curX = state.x;
+        curY = state.y;
+        writeTransform();
+      }
+      if (state.label) {
+        syncModeClasses('expand', state.label);
+      } else {
+        syncModeClasses('default', '');
+      }
+      syncVisibility(true);
+      wakeLoop();
+    });
+
     const evaluateHit = (x: number, y: number, hit: HTMLElement | null) => {
       mouseX = x;
       mouseY = y;
@@ -365,13 +423,15 @@ export default function GlobalCursor() {
 
       // When snapped to a menu button, keep cursor visible & owned by the magnetic snap
       if (snapTarget) {
-        inFreeGallery = false;
         wakeLoop();
         return;
       }
 
-      const overGallery = Boolean(hit.closest('.hero, .free-gallery'));
-      inFreeGallery = overGallery;
+      // While pointer is inside Home gallery canvas, useHomePointerEffects supplies the tile hover label
+      if (galleryState && hit.closest('.hero, .free-gallery')) {
+        wakeLoop();
+        return;
+      }
 
       if (!hasPosition) {
         hasPosition = true;
@@ -388,12 +448,8 @@ export default function GlobalCursor() {
         (currentMode !== 'expand' &&
           currentMode !== 'ring' &&
           currentMode !== 'caret' &&
+          circleProgress === 0 &&
           (Math.abs(curW - REST_SIZE) > 1.2 || Math.abs(curH - REST_SIZE) > 1.2));
-
-      if (overGallery && !isShrinking) {
-        syncVisibility(false);
-        return;
-      }
 
       if (!visible) {
         // Snap position when reappearing so cursor never streaks from an old corner
@@ -409,12 +465,12 @@ export default function GlobalCursor() {
         const nextCaretH = measureSelectableTextHeight(x, y, hit);
         if (nextCaretH > 0) {
           caretH = nextCaretH;
-          syncModeClasses('caret');
+          syncModeClasses('caret', '');
         } else {
-          syncModeClasses('default');
+          syncModeClasses('default', '');
         }
       } else {
-        syncModeClasses('default');
+        syncModeClasses('default', '');
       }
 
       syncVisibility(true);
@@ -473,9 +529,11 @@ export default function GlobalCursor() {
 
     return () => {
       subscribeMenuSnap(null);
+      subscribeGalleryCursor(null);
       setGlobalCursorMorphing(false);
       stopLoop();
       cursor.classList.remove('is-visible', 'is-ring', 'is-expand', 'is-snap', 'is-caret');
+      shape.style.removeProperty('border-radius');
       document.documentElement.classList.remove('has-global-cursor');
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('vt:cursor-refresh', onCursorRefresh);

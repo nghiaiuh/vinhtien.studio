@@ -2,12 +2,29 @@
 
 type SnapListener = (target: HTMLElement | null, clientX?: number, clientY?: number) => void;
 
+export type GalleryCursorState = {
+  label: string;
+  x: number;
+  y: number;
+};
+
+type GalleryCursorListener = (state: GalleryCursorState | null) => void;
+
 let listener: SnapListener | null = null;
+let galleryListener: GalleryCursorListener | null = null;
 let activeOwnerEl: HTMLElement | null = null;
 let morphingState = false;
 
 export function subscribeMenuSnap(nextListener: SnapListener | null): void {
   listener = nextListener;
+}
+
+export function subscribeGalleryCursor(nextListener: GalleryCursorListener | null): void {
+  galleryListener = nextListener;
+}
+
+export function setGalleryCursorState(state: GalleryCursorState | null): void {
+  galleryListener?.(state);
 }
 
 export function setGlobalCursorMorphing(active: boolean): void {

@@ -30,6 +30,7 @@ export default function SiteHeader() {
     hideMenuSnapCursor();
     const root = document.documentElement;
     root.classList.toggle('is-objects-route', pathname === '/objects' || pathname.startsWith('/objects/'));
+    root.classList.toggle('is-projects-route', pathname === '/projects' || pathname.startsWith('/projects/'));
     root.classList.toggle('is-about-route', pathname === '/about' || pathname.startsWith('/about/'));
   }, [pathname]);
 
@@ -65,6 +66,7 @@ export default function SiteHeader() {
     }
     const root = document.documentElement;
     root.classList.toggle('is-objects-route', href === '/objects');
+    root.classList.toggle('is-projects-route', href === '/projects');
     root.classList.toggle('is-about-route', href === '/about');
     setOpen(false);
   };
@@ -79,7 +81,7 @@ export default function SiteHeader() {
           if (pathname === '/objects' || pathname.startsWith('/objects/')) {
             captureObjectsContextForHome();
           }
-          document.documentElement.classList.remove('is-objects-route', 'is-about-route');
+          document.documentElement.classList.remove('is-objects-route', 'is-projects-route', 'is-about-route');
         }}
       >
         <img src="/images/vinh-tien-logo.png" alt="Vĩnh Tiến" />

@@ -104,6 +104,9 @@ export type Messages = {
     paragraphs: string[];
     chapters: AboutChapterMessage[];
   };
+  projects: {
+    items: Record<'son-tien' | 'vuon-xoai' | 'dai-nam', { title: string; meta: string }>;
+  };
   forms: {
     kicker: (section: 'contact' | 'careers') => string;
     heading: Record<'contact' | 'careers', string>;

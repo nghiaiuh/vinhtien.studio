@@ -23,6 +23,7 @@ import {
 import { useI18n } from '@/core/i18n/I18nProvider';
 import { useReducedMotion } from '@/core/interaction/useReducedMotion';
 import ObjectsGalleryGrid from '@/features/objects/components/ObjectsGalleryGrid';
+import { useSubcategoryWheel } from '@/features/objects/hooks/useSubcategoryWheel';
 import {
   getObjectsCategoryIndex,
   OBJECTS_CATEGORIES,
@@ -236,6 +237,7 @@ export default function ObjectsExperience({ initialCategoryId }: ObjectsExperien
   const [activeSubId, setActiveSubId] = useState('all');
 
   const rootRef = useRef<HTMLElement>(null);
+  const leftPanelRef = useRef<HTMLElement>(null);
   const rightPanelRef = useRef<HTMLDivElement>(null);
   const galleryScrollRef = useRef<HTMLDivElement>(null);
   const galleryContentRef = useRef<HTMLDivElement>(null);
@@ -1333,6 +1335,15 @@ export default function ObjectsExperience({ initialCategoryId }: ObjectsExperien
     }
   }, []);
 
+  const { setSlotRef } = useSubcategoryWheel({
+    subcategories: activeCategory.subcategories,
+    activeSubId: activeSubcategory.id,
+    leftPanelRef,
+    galleryOpen,
+    galleryExiting,
+    reduceMotion,
+  });
+
   return (
     <main
       ref={rootRef}
@@ -1340,7 +1351,7 @@ export default function ObjectsExperience({ initialCategoryId }: ObjectsExperien
     >
       <div className="objects-panels">
         {/* Left Panel: morphs smoothly from 41.85% showcase to fixed 36% gallery panel */}
-        <aside className="objects-panel-left" aria-label={t.objects.infoAria}>
+        <aside ref={leftPanelRef} className="objects-panel-left" aria-label={t.objects.infoAria}>
           <div key={leftCategory.id} className="objects-left-body">
             <h1 className="objects-left-title">
               <span className="objects-reveal">
@@ -1451,52 +1462,57 @@ export default function ObjectsExperience({ initialCategoryId }: ObjectsExperien
               >
                 {activeCategory.subcategories.map((sub, idx) => {
                   const isActive = sub.id === activeSubcategory.id;
-                  const previews = sub.images.slice(0, 2);
+                  const previews = sub.id === 'all' ? [] : sub.images.slice(0, 2);
                   const subMsg = activeCatMsg.subcategories[sub.id];
                   const subLabel = subMsg?.label ?? sub.label;
                   const subTag = subMsg?.tag ?? sub.tag;
                   return (
-                    <button
+                    <div
                       key={sub.id}
-                      type="button"
-                      className={`objects-subcat-btn${isActive ? ' is-active' : ''}`}
-                      style={{ '--si': idx } as React.CSSProperties}
-                      onClick={() => handleSelectSubcategory(sub.id)}
-                      aria-pressed={isActive}
+                      ref={setSlotRef(idx)}
+                      className="objects-subcat-slot"
                     >
-                      <span className="objects-subcat-idx">
-                        [{String(idx + 1).padStart(2, '0')}]
-                      </span>
-                      <span className="objects-subcat-label" aria-label={subLabel}>
-                        <span aria-hidden="true">
-                          {Array.from(subLabel).map((ch, k) => (
-                            <span
-                              key={`${sub.id}-c-${k}`}
-                              className="objects-subcat-char"
-                              style={{ '--k': k } as React.CSSProperties}
-                            >
-                              {ch === ' ' ? '\u00A0' : ch}
-                            </span>
-                          ))}
+                      <button
+                        type="button"
+                        className={`objects-subcat-btn${isActive ? ' is-active' : ''}`}
+                        style={{ '--si': idx } as React.CSSProperties}
+                        onClick={() => handleSelectSubcategory(sub.id)}
+                        aria-pressed={isActive}
+                      >
+                        <span className="objects-subcat-idx">
+                          [{String(idx + 1).padStart(2, '0')}]
                         </span>
-                      </span>
-                      <span className="objects-subcat-tag">[{subTag}]</span>
-                      {previews.length > 0 && (
-                        <span className="objects-subcat-previews" aria-hidden="true">
-                          {previews.map((src, pIdx) => (
-                            <span
-                              key={`${sub.id}-pv-${pIdx}`}
-                              className="objects-subcat-thumb"
-                              style={{ '--pi': pIdx } as React.CSSProperties}
-                            >
-                              <span className="objects-subcat-curtain">
-                                <img src={src} alt="" loading="lazy" draggable={false} />
+                        <span className="objects-subcat-label" aria-label={subLabel}>
+                          <span aria-hidden="true">
+                            {Array.from(subLabel).map((ch, k) => (
+                              <span
+                                key={`${sub.id}-c-${k}`}
+                                className="objects-subcat-char"
+                                style={{ '--k': k } as React.CSSProperties}
+                              >
+                                {ch === ' ' ? '\u00A0' : ch}
                               </span>
-                            </span>
-                          ))}
+                            ))}
+                          </span>
                         </span>
-                      )}
-                    </button>
+                        <span className="objects-subcat-tag">[{subTag}]</span>
+                        {previews.length > 0 && (
+                          <span className="objects-subcat-previews" aria-hidden="true">
+                            {previews.map((src, pIdx) => (
+                              <span
+                                key={`${sub.id}-pv-${pIdx}`}
+                                className="objects-subcat-thumb"
+                                style={{ '--pi': pIdx } as React.CSSProperties}
+                              >
+                                <span className="objects-subcat-curtain">
+                                  <img src={src} alt="" loading="lazy" draggable={false} />
+                                </span>
+                              </span>
+                            ))}
+                          </span>
+                        )}
+                      </button>
+                    </div>
                   );
                 })}
               </nav>

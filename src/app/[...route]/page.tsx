@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import ObjectsExperience from '@/features/objects/components/ObjectsExperience';
+import ProjectsExperience from '@/features/projects/components/ProjectsExperience';
 import RoutedExperience from '@/features/routes/components/RoutedExperience';
 import WorkDetailRoute from '@/features/routes/components/WorkDetailRoute';
 import { resolveRoute } from '@/features/routes/config/resolve-route';
@@ -28,5 +29,6 @@ export default async function RoutedPage({ params }: Props) {
   }
   if (result.kind === 'work') return <WorkDetailRoute section={result.section} exhibit={result.exhibit} />;
   if (result.section === 'objects') return <ObjectsExperience />;
+  if (result.section === 'projects') return <ProjectsExperience />;
   return <RoutedExperience route={[result.section]} />;
 }
