@@ -198,8 +198,7 @@ export const vi: Messages = {
         alt: 'Nghệ nhân tại xưởng điêu khắc Vĩnh Tiến',
         fields: [
           { label: 'Xưởng nghề', value: 'Đồng Nai', wide: true },
-          { label: 'Tuổi nghề', value: 'Hơn 25 năm gắn bó tạo hình' },
-          { label: 'Thứ tự', value: '02 / 02' },
+          { label: 'Tuổi nghề', value: 'Hơn 25 năm gắn bó tạo hình', wide: true },
           {
             label: 'Tinh thần',
             value: 'Bền bỉ giữ kỹ thuật điêu khắc thủ công qua nhiều thế hệ',
@@ -210,18 +209,29 @@ export const vi: Messages = {
     ],
   },
   projects: {
+    timelineAria: 'Dòng thời gian các dự án',
+    scopeLabel: 'Hạng mục',
+    scrollHint: 'Cuộn để xoay',
+    backToTop: 'Đầu trang ↑',
+    close: 'Đóng',
+    closeAria: 'Đóng bộ ảnh dự án',
+    openPreviewAria: (title) => `Xem bộ ảnh ${title}`,
+    frameLabel: (index) => `ẢNH ${String(index).padStart(2, '0')}`,
     items: {
       'son-tien': {
         title: 'Sơn Tiên',
         meta: 'Khu du lịch · Biên Hòa, Đồng Nai',
+        scope: 'Mặt dựng chủ đề đại dương · Vách đá hang động',
       },
       'vuon-xoai': {
         title: 'Vườn Xoài',
         meta: 'Khu du lịch sinh thái · Đồng Nai',
+        scope: 'Tượng đài mỹ nhân ngư · Cụm tượng cổng chào',
       },
       'dai-nam': {
         title: 'Đại Nam',
         meta: 'Lạc Cảnh Văn Hiến · Bình Dương',
+        scope: 'Tổ hợp tượng võ sĩ · Kỳ đài & phù điêu quảng trường',
       },
     },
   },

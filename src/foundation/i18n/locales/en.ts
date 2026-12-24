@@ -198,8 +198,7 @@ export const en: Messages = {
         alt: 'Artisan inside the Vĩnh Tiến sculpture workshop',
         fields: [
           { label: 'Workshop', value: 'Dong Nai', wide: true },
-          { label: 'Experience', value: 'Over 25 years in sculpting' },
-          { label: 'Index', value: '02 / 02' },
+          { label: 'Experience', value: 'Over 25 years in sculpting', wide: true },
           {
             label: 'Ethos',
             value: 'Preserving hand-sculpting craft across generations',
@@ -210,18 +209,29 @@ export const en: Messages = {
     ],
   },
   projects: {
+    timelineAria: 'Projects timeline',
+    scopeLabel: 'Scope',
+    scrollHint: 'Scroll to turn',
+    backToTop: 'Top ↑',
+    close: 'Close',
+    closeAria: 'Close project preview',
+    openPreviewAria: (title) => `Open ${title} gallery`,
+    frameLabel: (index) => `FRAME ${String(index).padStart(2, '0')}`,
     items: {
       'son-tien': {
         title: 'Son Tien',
         meta: 'Theme Park · Bien Hoa, Dong Nai',
+        scope: 'Ocean-themed facade · Sculpted cavern walls',
       },
       'vuon-xoai': {
         title: 'Vuon Xoai',
         meta: 'Ecotourism Park · Dong Nai',
+        scope: 'Mermaid monument · Entrance wildlife sculptures',
       },
       'dai-nam': {
         title: 'Dai Nam',
         meta: 'Cultural Complex · Binh Duong',
+        scope: 'Warrior statues · Ceremonial tower & plaza reliefs',
       },
     },
   },

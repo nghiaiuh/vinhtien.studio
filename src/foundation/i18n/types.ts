@@ -105,7 +105,18 @@ export type Messages = {
     chapters: AboutChapterMessage[];
   };
   projects: {
-    items: Record<'son-tien' | 'vuon-xoai' | 'dai-nam', { title: string; meta: string }>;
+    timelineAria: string;
+    scopeLabel: string;
+    scrollHint: string;
+    backToTop: string;
+    close: string;
+    closeAria: string;
+    openPreviewAria: (title: string) => string;
+    frameLabel: (index: number) => string;
+    items: Record<
+      'son-tien' | 'vuon-xoai' | 'dai-nam',
+      { title: string; meta: string; scope: string }
+    >;
   };
   forms: {
     kicker: (section: 'contact' | 'careers') => string;
